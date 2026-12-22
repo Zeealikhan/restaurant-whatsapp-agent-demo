@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Cafe Aroma — WhatsApp Agent Demo</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --wa-green:#075e54; --wa-green2:#128c7e; --wa-bright:#25d366;
+    --bg:#e7dfd3; --panel:#ffffff; --panel2:#f6f3ec; --ink:#1c2b28; --muted:#5f6f6a;
+    --line:#ddd5c6; --bubble-in:#ffffff; --bubble-out:#dcf8c6; --chat-bg:#e5ddd2;
+    --accent:#0b6e4f; --gold:#b7791f; --danger:#b3261e; --chip:#ffffff;
+    --shadow:0 10px 30px rgba(20,40,35,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b141a; --panel:#111b21; --panel2:#1a272f; --ink:#e9edef; --muted:#a7b6bd;
+      --line:#2a3942; --bubble-in:#1f2c34; --bubble-out:#005c4b; --chat-bg:#0b141a;
+      --accent:#25d366; --gold:#e3b341; --danger:#ff8a80; --chip:#1f2c34;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,select{ font:inherit; }
+  button{ cursor:pointer; min-height:38px; }
+  .wrap{ max-width:1120px; margin:0 auto; padding:14px 14px 34px; }
+
+  /* Intro strip */
+  .intro{
+    background:linear-gradient(135deg,var(--wa-green),var(--wa-green2));
+    color:#fff; border-radius:18px; padding:18px 20px; box-shadow:var(--shadow);
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+  }
+  .intro h1{ margin:0 0 4px; font-size:clamp(20px,3.4vw,28px); line-height:1.2; }
+  .intro p{ margin:0; color:#d9f2e6; font-size:14.5px; max-width:640px; line-height:1.45; }
+  .demo-badge{
+    background:#fff; color:var(--wa-green); font-weight:800; font-size:12.5px;
+    padding:7px 12px; border-radius:999px; white-space:nowrap;
+  }
+
+  /* Tabs */
+  .tabs{
+    display:flex; gap:8px; margin:14px 0; flex-wrap:wrap;
+    position:sticky; top:8px; z-index:20;
+  }
+  .tab-btn{
+    flex:1 1 140px; border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:999px; padding:10px 14px; font-weight:700; font-size:15px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .tab-btn[aria-selected="true"]{ background:var(--wa-green); border-color:var(--wa-green); color:#fff; }
+  .tab-count{
+    background:var(--wa-bright); color:#06351f; font-size:12px; font-weight:800;
+    min-width:22px; height:22px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; padding:0 6px;
+  }
+  .tab-btn[aria-selected="true"] .tab-count{ background:#fff; }
+  @media (max-width:640px){ .tabs{ position:static; } }
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  /* Chat layout */
+  .chat-grid{ display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:820px){
+    .chat-grid{ grid-template-columns:minmax(0,1fr); }
+    .phone{ order:-1; }
+    .side-card{ order:2; }
+  }
+  .side-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .side-card h2{ margin:0 0 6px; font-size:17px; }
+  .side-card p{ margin:0 0 12px; color:var(--muted); font-size:13.5px; line-height:1.5; }
+  .example-btn{
+    display:block; width:100%; text-align:left; margin:0 0 8px; padding:11px 13px;
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:12px;
+    font-size:14px; line-height:1.35;
+  }
+  .example-btn:active{ transform:scale(.99); }
+  .side-note{ font-size:12.5px; color:var(--muted); line-height:1.55; border-top:1px dashed var(--line); padding-top:12px; margin-top:4px; }
+
+  .phone{
+    background:var(--chat-bg); border:1px solid var(--line); border-radius:20px; overflow:hidden;
+    box-shadow:var(--shadow); max-width:640px; width:100%; margin:0 auto;
+    display:flex; flex-direction:column;
+  }
+  .chat-head{
+    background:var(--wa-green); color:#fff; padding:12px 16px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .avatar{
+    width:44px; height:44px; border-radius:50%; flex:0 0 44px;
+    background:#f2c94c; color:#5b4300; font-weight:900; font-size:19px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .chat-head .who{ min-width:0; flex:1; }
+  .chat-head .name{ font-weight:800; font-size:17px; line-height:1.2; }
+  .chat-head .status{ font-size:12.5px; color:#cdeeda; margin-top:2px; }
+  .online-dot{ width:9px; height:9px; border-radius:50%; background:var(--wa-bright); display:inline-block; margin-right:5px; vertical-align:1px; }
+  .head-tag{ font-size:11px; font-weight:800; background:rgba(255,255,255,.18); padding:5px 9px; border-radius:999px; white-space:nowrap; }
+
+  .chat-body{
+    height:min(58vh,560px); min-height:380px; overflow-y:auto; padding:16px 12px 10px;
+    background-image:radial-gradient(rgba(90,110,100,.14) 1px, transparent 1.4px);
+    background-size:22px 22px;
+    scroll-behavior:smooth;
+  }
+  .day-pill{
+    width:max-content; max-width:90%; margin:0 auto 14px; background:var(--panel); color:var(--muted);
+    font-size:12px; font-weight:700; padding:5px 12px; border-radius:8px; box-shadow:0 1px 2px rgba(0,0,0,.12);
+  }
+  .msg-row{ display:flex; margin:0 0 9px; }
+  .msg-row.user{ justify-content:flex-end; }
+  .bubble{
+    max-width:86%; padding:9px 12px 7px; border-radius:12px; font-size:15px; line-height:1.5;
+    box-shadow:0 1px 2px rgba(0,0,0,.14); overflow-wrap:anywhere; white-space:pre-wrap;
+  }
+  .msg-row.bot .bubble{ background:var(--bubble-in); border-top-left-radius:3px; }
+  .msg-row.user .bubble{ background:var(--bubble-out); border-top-right-radius:3px; }
+  .bubble .meta{ display:block; text-align:right; font-size:11px; color:var(--muted); margin-top:3px; }
+  .bubble .ticks{ color:#34b7f1; font-weight:800; letter-spacing:-2px; margin-left:4px; }
+  .bubble b{ font-weight:800; }
+  .typing{ display:inline-flex; gap:5px; padding:12px 14px; }
+  .typing span{ width:8px; height:8px; border-radius:50%; background:var(--muted); opacity:.45; animation:blink 1.1s infinite; }
+  .typing span:nth-child(2){ animation-delay:.18s; } .typing span:nth-child(3){ animation-delay:.36s; }
+  @keyframes blink{ 0%,80%,100%{opacity:.3; transform:translateY(0);} 40%{opacity:1; transform:translateY(-2px);} }
+  @media (prefers-reduced-motion: reduce){ .typing span{ animation:none; } .chat-body{ scroll-behavior:auto; } }
+
+  /* Rich cards inside chat */
+  .rich{ white-space:normal; min-width:min(320px,72vw); }
+  .rich h3{ margin:2px 0 8px; font-size:15.5px; }
+  .menu-cat{ font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin:12px 0 4px; }
+  .menu-cat:first-of-type{ margin-top:2px; }
+  .menu-item{
+    display:flex; align-items:center; gap:9px; padding:7px 0; border-bottom:1px dashed var(--line);
+  }
+  .menu-item:last-child{ border-bottom:none; }
+  .veg-mark{
+    width:16px; height:16px; flex:0 0 16px; border:1.8px solid #1a8a3c; border-radius:3px;
+    display:inline-flex; align-items:center; justify-content:center; background:#fff;
+  }
+  .veg-mark::after{ content:""; width:8px; height:8px; border-radius:50%; background:#1a8a3c; }
+  .veg-mark.nonveg{ border-color:#b3261e; }
+  .veg-mark.nonveg::after{ background:#b3261e; border-radius:0; clip-path:polygon(50% 0,100% 100%,0 100%); }
+  .menu-item .mi-name{ flex:1; min-width:0; font-size:14.5px; line-height:1.3; }
+  .menu-item .mi-price{ font-weight:800; font-size:14px; white-space:nowrap; }
+  .add-btn{
+    background:var(--wa-green2); color:#fff; border:none; border-radius:999px;
+    padding:6px 13px; font-weight:800; font-size:13px; min-height:34px;
+  }
+  .bill-line{ display:flex; justify-content:space-between; gap:14px; padding:4px 0; font-size:14.5px; }
+  .bill-line.total{ border-top:1.5px solid var(--line); margin-top:6px; padding-top:8px; font-weight:900; font-size:16px; }
+  .bill-line .free{ color:var(--accent); font-weight:800; }
+  .confirm-head{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .confirm-badge{
+    width:34px; height:34px; flex:0 0 34px; border-radius:50%; background:var(--wa-bright); color:#06351f;
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:18px;
+  }
+  .confirm-head h3{ margin:0; }
+  .rich .sub{ color:var(--muted); font-size:13.5px; line-height:1.5; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; padding:8px 12px 4px; background:var(--chat-bg); }
+  .chip{
+    background:var(--chip); color:var(--accent); border:1.5px solid var(--wa-green2);
+    border-radius:999px; padding:8px 14px; font-weight:700; font-size:13.5px; min-height:38px;
+  }
+  .chip:active{ transform:scale(.98); }
+  .composer{
+    display:flex; gap:9px; padding:10px 12px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--chat-bg); align-items:flex-end;
+  }
+  .composer input{
+    flex:1; min-width:0; border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    border-radius:999px; padding:12px 17px; font-size:15.5px; min-height:46px; outline:none;
+  }
+  .composer input:focus{ border-color:var(--wa-green2); }
+  .send-btn{
+    width:48px; height:48px; flex:0 0 48px; border:none; border-radius:50%;
+    background:var(--wa-green2); color:#fff; display:flex; align-items:center; justify-content:center;
+  }
+  .send-btn svg{ width:22px; height:22px; }
+
+  /* Dashboard */
+  .dash-head{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .dash-head h2{ margin:0; font-size:22px; }
+  .dash-head p{ margin:4px 0 0; color:var(--muted); font-size:13.5px; }
+  .reset-btn{
+    background:var(--panel); color:var(--danger); border:1.5px solid var(--danger);
+    border-radius:999px; padding:9px 16px; font-weight:800; font-size:14px;
+  }
+  .reset-btn.armed{ background:var(--danger); color:#fff; }
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  @media (max-width:760px){ .stat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .stat{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px;
+    box-shadow:var(--shadow);
+  }
+  .stat .label{ font-size:12.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .stat .value{ font-size:clamp(24px,4vw,32px); font-weight:900; margin:6px 0 2px; line-height:1.1; }
+  .stat .hint{ font-size:12.5px; color:var(--muted); line-height:1.45; }
+  .summary-card{
+    background:linear-gradient(135deg,var(--wa-green),var(--wa-green2)); color:#fff;
+    border-radius:16px; padding:18px 20px; margin-bottom:16px; box-shadow:var(--shadow);
+  }
+  .summary-card h3{ margin:0 0 6px; font-size:16px; }
+  .summary-card p{ margin:0; line-height:1.6; font-size:15px; color:#e6f6ee; }
+  .dash-cols{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:16px; align-items:start; }
+  @media (max-width:860px){ .dash-cols{ grid-template-columns:minmax(0,1fr); } }
+  .list-card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:var(--shadow); }
+  .list-card h3{ margin:0 0 4px; font-size:17px; }
+  .list-card .list-sub{ margin:0 0 12px; color:var(--muted); font-size:13px; }
+  .order-row,.booking-row{ border:1px solid var(--line); border-radius:13px; padding:13px 14px; margin-bottom:11px; background:var(--panel2); }
+  .row-top{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+  .row-title{ font-weight:900; font-size:15px; }
+  .sample-tag{ font-size:11px; font-weight:800; background:#f7e3ae; color:#6b4e00; padding:3px 8px; border-radius:999px; }
+  @media (prefers-color-scheme: dark){ .sample-tag{ background:#4d3d10; color:#f7e3ae; } }
+  .status-pill{ font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#e3f2e8; color:#0b6e4f; }
+  .status-pill.preparing{ background:#fff3cd; color:#7a5b00; }
+  .status-pill.ready{ background:#dbeafe; color:#1d4ed8; }
+  .status-pill.delivered{ background:#e5e7eb; color:#4b5563; }
+  @media (prefers-color-scheme: dark){
+    .status-pill{ background:#123528; color:#7ce3ae; }
+    .status-pill.preparing{ background:#463a10; color:#f7d774; }
+    .status-pill.ready{ background:#17304f; color:#93c5fd; }
+    .status-pill.delivered{ background:#2a3942; color:#c3ced4; }
+  }
+  .row-detail{ color:var(--muted); font-size:13.5px; line-height:1.55; margin-top:5px; overflow-wrap:anywhere; }
+  .row-detail b{ color:var(--ink); }
+  .row-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; }
+  .advance-btn{
+    background:var(--wa-green2); color:#fff; border:none; border-radius:999px;
+    padding:8px 15px; font-weight:800; font-size:13.5px;
+  }
+  .ghost-btn{
+    background:transparent; color:var(--danger); border:1.5px solid var(--line);
+    border-radius:999px; padding:8px 15px; font-weight:700; font-size:13.5px;
+  }
+  .empty{ color:var(--muted); font-size:14px; line-height:1.6; padding:8px 0 4px; }
+
+  /* Pitch */
+  .pitch-hero{
+    background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px;
+    box-shadow:var(--shadow); margin-bottom:16px;
+  }
+  .pitch-hero h2{ margin:0 0 8px; font-size:clamp(21px,3.6vw,29px); line-height:1.25; }
+  .pitch-hero p{ margin:0; color:var(--muted); line-height:1.65; font-size:15.5px; max-width:760px; }
+  .benefit-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  @media (max-width:860px){ .benefit-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:540px){ .benefit-grid{ grid-template-columns:minmax(0,1fr); } }
+  .benefit{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:17px; box-shadow:var(--shadow); }
+  .benefit .b-num{
+    width:32px; height:32px; border-radius:50%; background:#e3f2e8; color:var(--accent);
+    font-weight:900; display:flex; align-items:center; justify-content:center; margin-bottom:10px; font-size:15px;
+  }
+  @media (prefers-color-scheme: dark){ .benefit .b-num{ background:#123528; } }
+  .benefit h3{ margin:0 0 6px; font-size:16px; }
+  .benefit p{ margin:0; color:var(--muted); font-size:14px; line-height:1.6; }
+  .price-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  @media (max-width:640px){ .price-grid{ grid-template-columns:minmax(0,1fr); } }
+  .price-card{ border-radius:18px; padding:21px; box-shadow:var(--shadow); border:1px solid var(--line); background:var(--panel); }
+  .price-card.featured{ background:linear-gradient(135deg,var(--wa-green),var(--wa-green2)); color:#fff; border:none; }
+  .price-card .p-label{ font-size:13px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; opacity:.85; }
+  .price-card .p-value{ font-size:clamp(27px,4.6vw,36px); font-weight:900; margin:8px 0 4px; line-height:1.15; }
+  .price-card p{ margin:0; font-size:14px; line-height:1.6; color:var(--muted); }
+  .price-card.featured p{ color:#dcf3e8; }
+  .steps{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .steps h3{ margin:0 0 12px; font-size:17px; }
+  .steps ol{ margin:0; padding-left:22px; line-height:1.75; font-size:15px; color:var(--ink); }
+  .copy-btn{
+    background:var(--wa-green); color:#fff; border:none; border-radius:999px;
+    padding:12px 22px; font-weight:800; font-size:15px; min-height:46px;
+  }
+  .copy-note{ margin-left:10px; font-size:13.5px; color:var(--accent); font-weight:700; }
+  .disclaimer{
+    margin-top:18px; border:1.5px dashed var(--line); border-radius:14px; padding:15px 17px;
+    color:var(--muted); font-size:13.5px; line-height:1.65; background:var(--panel);
+  }
+  .disclaimer b{ color:var(--ink); }
+  footer{ margin-top:20px; text-align:center; color:var(--muted); font-size:12.5px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="intro">
+    <div>
+      <h1>Restaurant / Cafe WhatsApp Agent — Live Demo</h1>
+      <p>Customer bankar chat karo: menu, order, bill, table booking — sab WhatsApp style me. Phir Owner Dashboard me wahi order live dekho. Cafe owner ko dikhane ke liye ready demo.</p>
+    </div>
+    <span class="demo-badge">DEMO SIMULATION</span>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Demo sections">
+    <button class="tab-btn" role="tab" aria-selected="true" data-tab="chat" id="tab-chat">Customer Chat</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="dash" id="tab-dash">Owner Dashboard <span class="tab-count" id="dash-count">0</span></button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="pitch" id="tab-pitch">Pitch &amp; Price</button>
+  </nav>
+
+  <!-- CHAT -->
+  <section class="panel active" id="panel-chat" role="tabpanel">
+    <div class="chat-grid">
+      <aside class="side-card">
+        <h2>Try karo — ek tap me bhejo</h2>
+        <p>Ye messages customer ki taraf se jayenge. Agent Hindi, English aur Hinglish — teeno samajhta hai.</p>
+        <div id="examples"></div>
+        <div class="side-note">
+          <b>Demo ka flow:</b> pehle order karo, phir upar <b>Owner Dashboard</b> kholo — order wahan dikhega, status bhi badal sakte ho. Chat me <b>“mera order kahan hai”</b> puchhoge to naya status hi jawab milega.
+        </div>
+      </aside>
+
+      <div class="phone">
+        <div class="chat-head">
+          <div class="avatar" aria-hidden="true">CA</div>
+          <div class="who">
+            <div class="name">Cafe Aroma — Demo</div>
+            <div class="status"><span class="online-dot"></span>online · turant jawab deta hai</div>
+          </div>
+          <span class="head-tag">AI AGENT</span>
+        </div>
+        <div class="chat-body" id="chat-body" aria-live="polite"></div>
+        <div class="chips" id="chips"></div>
+        <form class="composer" id="composer">
+          <input id="chat-input" type="text" autocomplete="off" placeholder="Message likho… jaise: 2 cold coffee chahiye" aria-label="Message likho" />
+          <button class="send-btn" type="submit" aria-label="Message bhejo">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="panel" id="panel-dash" role="tabpanel">
+    <div class="dash-head">
+      <div>
+        <h2>Owner Dashboard — Cafe Aroma</h2>
+        <p>Chat se aaye orders aur bookings yahan live aate hain. Data is browser me save rehta hai (localStorage).</p>
+      </div>
+      <button class="reset-btn" id="reset-btn" type="button">Demo reset karo</button>
+    </div>
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="summary-card">
+      <h3>Aaj ki summary (owner ke liye)</h3>
+      <p id="daily-summary"></p>
+    </div>
+    <div class="dash-cols">
+      <div class="list-card">
+        <h3>Orders</h3>
+        <p class="list-sub">Status badlo — customer chat me puchega to use naya status milega. “Sample” tag wale orders demo ke liye pehle se daale gaye hain.</p>
+        <div id="orders-list"></div>
+      </div>
+      <div class="list-card">
+        <h3>Table Bookings</h3>
+        <p class="list-sub">Chat se confirm hui bookings. “Sample” tag wali bookings demo data hain.</p>
+        <div id="bookings-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PITCH -->
+  <section class="panel" id="panel-pitch" role="tabpanel">
+    <div class="pitch-hero">
+      <h2>Cafe owner ke liye seedhi baat</h2>
+      <p>Aapke customers pehle se WhatsApp par hain. Ye agent aapke cafe ke WhatsApp number par 24×7 jawab deta hai — menu bhejta hai, order leta hai, bill banata hai aur table book karta hai. Aapko bas dashboard me order dekh kar khana banana hai. Staff busy ho ya cafe band ho, koi customer bina jawab ke nahi rehta.</p>
+    </div>
+
+    <div class="benefit-grid">
+      <div class="benefit"><div class="b-num">1</div><h3>Koi order miss nahi</h3><p>Raat 11 baje bhi customer order kare to agent turant jawab deta hai. Phone busy ya staff busy — order phir bhi pakka.</p></div>
+      <div class="benefit"><div class="b-num">2</div><h3>Hindi, English, Hinglish</h3><p>Customer jaise likhe — “2 cold coffee chahiye” ya “table book karni hai” — agent samajh kar usi bhasha me jawab deta hai.</p></div>
+      <div class="benefit"><div class="b-num">3</div><h3>Bill apne aap</h3><p>Items, GST aur delivery charge ke saath pura bill chat me hi ban jata hai. Order number aur time bhi milta hai.</p></div>
+      <div class="benefit"><div class="b-num">4</div><h3>Table booking auto</h3><p>Date, time aur kitne log — sab chat me confirm. Aapko dashboard me booking dikh jati hai, register ki jhanjhat khatam.</p></div>
+      <div class="benefit"><div class="b-num">5</div><h3>Owner dashboard</h3><p>Aaj kitne orders, kitni sales, kitni bookings — ek screen par. Roz ki summary bhi apne aap taiyaar.</p></div>
+      <div class="benefit"><div class="b-num">6</div><h3>Mushkil sawal aapke paas</h3><p>Shikayat ya khaas baat ho to agent khud jawab nahi deta — turant aapko handover karta hai, taaki customer naraz na ho.</p></div>
+    </div>
+
+    <div class="price-grid">
+      <div class="price-card featured">
+        <div class="p-label">Setup — ek baar</div>
+        <div class="p-value">₹9,999 – ₹14,999</div>
+        <p>Aapke menu, price aur timing ke hisaab se agent taiyaar karna, WhatsApp number se jodna, aur staff ko dashboard chalana sikhana — sab shamil.</p>
+      </div>
+      <div class="price-card">
+        <div class="p-label">Monthly — har mahina</div>
+        <div class="p-value">₹2,999 – ₹4,999</div>
+        <p>Agent chalana, menu/price updates aur support shamil. WhatsApp ke message charges Meta ke rate par alag se, jitna use utna hi — chhote cafe ka kharcha aam taur par kuch sau rupaye mahina.</p>
+      </div>
+    </div>
+
+    <div class="steps">
+      <h3>Shuru kaise hoga?</h3>
+      <ol>
+        <li>Aap apna menu, price list aur cafe ki timing dete hain.</li>
+        <li>Hum agent ko aapke cafe ke hisaab se taiyaar karke official WhatsApp Business API se jodte hain — number safe rehta hai, ban ka koi risk nahi.</li>
+        <li>7 din ka pilot: aap khud dekhte hain kitne orders agent ne sambhale. Pasand aaye tabhi aage badhte hain.</li>
+      </ol>
+    </div>
+
+    <button class="copy-btn" id="copy-pitch" type="button">Pitch copy karo (WhatsApp par bhejne ke liye)</button>
+    <span class="copy-note" id="copy-note"></span>
+
+    <div class="disclaimer">
+      <b>Sach baat:</b> Ye ek <b>demo simulation</b> hai. “Cafe Aroma” ek kalpanik (fictional) cafe hai aur ye page asli WhatsApp se connected nahi hai. Asli setup me yahi agent aapke cafe ke number par official WhatsApp Business API se chalega. Dashboard ka data sirf is browser me save hota hai.
+    </div>
+  </section>
+
+  <footer>Cafe Aroma — Demo · WhatsApp Agent sales demo · Ye simulation hai, asli WhatsApp se connected nahi.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Menu ---------- */
+  var MENU = [
+    {id:"masala-chai", name:"Masala Chai", price:60, veg:true, cat:"Coffee & Beverages", aliases:["masala chai","chai","चाय","मसाला चाय"]},
+    {id:"cappuccino", name:"Cappuccino", price:149, veg:true, cat:"Coffee & Beverages", aliases:["cappuccino","कैपुचीनो"]},
+    {id:"cafe-latte", name:"Cafe Latte", price:169, veg:true, cat:"Coffee & Beverages", aliases:["cafe latte","latte","लाटे"]},
+    {id:"cold-coffee", name:"Cold Coffee", price:179, veg:true, cat:"Coffee & Beverages", aliases:["cold coffee","coldcoffee","कोल्ड कॉफ़ी","कोल्ड कॉफी","thandi coffee"]},
+    {id:"virgin-mojito", name:"Virgin Mojito", price:149, veg:true, cat:"Coffee & Beverages", aliases:["virgin mojito","mojito","मोजिटो"]},
+    {id:"lime-soda", name:"Fresh Lime Soda", price:99, veg:true, cat:"Coffee & Beverages", aliases:["fresh lime soda","lime soda","nimbu soda","नींबू सोडा"]},
+    {id:"veg-burger", name:"Veg Burger", price:129, veg:true, cat:"Snacks & Starters", aliases:["veg burger","burger","बर्गर","वेज बर्गर"]},
+    {id:"paneer-sandwich", name:"Paneer Tikka Sandwich", price:169, veg:true, cat:"Snacks & Starters", aliases:["paneer tikka sandwich","paneer sandwich","sandwich","सैंडविच"]},
+    {id:"french-fries", name:"French Fries", price:119, veg:true, cat:"Snacks & Starters", aliases:["french fries","fries","फ्रेंच फ्राइज़"]},
+    {id:"veg-momos", name:"Veg Momos (8 pc)", price:139, veg:true, cat:"Snacks & Starters", aliases:["veg momos","veg momo","momos","momo","मोमोज़","मोमो"]},
+    {id:"chicken-momos", name:"Chicken Momos (8 pc)", price:179, veg:false, cat:"Snacks & Starters", aliases:["chicken momos","chicken momo","चिकन मोमोज़"]},
+    {id:"paneer-butter-masala", name:"Paneer Butter Masala", price:279, veg:true, cat:"Main Course", aliases:["paneer butter masala","paneer masala","पनीर बटर मसाला"]},
+    {id:"dal-makhani", name:"Dal Makhani", price:249, veg:true, cat:"Main Course", aliases:["dal makhani","दाल मखनी"]},
+    {id:"veg-biryani", name:"Veg Biryani", price:229, veg:true, cat:"Main Course", aliases:["veg biryani","biryani","बिरयानी","वेज बिरयानी"]},
+    {id:"chicken-biryani", name:"Chicken Biryani", price:299, veg:false, cat:"Main Course", aliases:["chicken biryani","चिकन बिरयानी"]},
+    {id:"butter-chicken", name:"Butter Chicken", price:329, veg:false, cat:"Main Course", aliases:["butter chicken","बटर चिकन"]},
+    {id:"hakka-noodles", name:"Veg Hakka Noodles", price:199, veg:true, cat:"Main Course", aliases:["hakka noodles","noodles","नूडल्स","चाउमीन","chowmein"]},
+    {id:"white-pasta", name:"White Sauce Pasta", price:249, veg:true, cat:"Main Course", aliases:["white sauce pasta","pasta","पास्ता"]},
+    {id:"margherita", name:"Margherita Pizza", price:249, veg:true, cat:"Main Course", aliases:["margherita pizza","margherita","pizza","पिज़्ज़ा","पिज्जा"]},
+    {id:"farmhouse", name:"Farmhouse Pizza", price:349, veg:true, cat:"Main Course", aliases:["farmhouse pizza","farmhouse"]},
+    {id:"brownie", name:"Brownie with Ice Cream", price:179, veg:true, cat:"Desserts", aliases:["brownie with ice cream","brownie","ब्राउनी"]},
+    {id:"gulab-jamun", name:"Gulab Jamun (4 pc)", price:99, veg:true, cat:"Desserts", aliases:["gulab jamun","गुलाब जामुन"]},
+    {id:"cheesecake", name:"Cheesecake Slice", price:199, veg:true, cat:"Desserts", aliases:["cheesecake","चीज़केक"]}
+  ];
+  var CATS = ["Coffee & Beverages","Snacks & Starters","Main Course","Desserts"];
+  function itemById(id){ for(var i=0;i<MENU.length;i++) if(MENU[i].id===id) return MENU[i]; return null; }
+  function inr(n){ return "₹" + Number(n).toLocaleString("en-IN"); }
+
+  /* ---------- Persistent state (localStorage) ---------- */
+  var LS_KEY = "cafe-aroma-whatsapp-demo-v1";
+  var STATUSES = ["New","Preparing","Ready","Delivered"];
+  var STATUS_HI = {New:"Naya order mila hai", Preparing:"Kitchen me ban raha hai", Ready:"Taiyaar hai", Delivered:"Deliver ho gaya hai"};
+
+  function billFor(items, mode){
+    var sub = items.reduce(function(s,it){ return s + it.price*it.qty; },0);
+    var gst = Math.round(sub*0.05);
+    var delivery = (mode==="Delivery" && sub<499) ? 40 : 0;
+    return {subtotal:sub, gst:gst, delivery:delivery, total:sub+gst+delivery};
+  }
+  function sampleState(){
+    var o1items=[{name:"Cold Coffee",qty:2,price:179},{name:"Veg Burger",qty:1,price:129}];
+    var o2items=[{name:"Paneer Butter Masala",qty:1,price:279},{name:"Dal Makhani",qty:1,price:249}];
+    var o3items=[{name:"Margherita Pizza",qty:1,price:249},{name:"Virgin Mojito",qty:2,price:149}];
+    function mk(id,cust,items,mode,status,time,addr){
+      var b=billFor(items,mode);
+      return {id:id,customer:cust,items:items,mode:mode,status:status,time:time,address:addr||"",
+        subtotal:b.subtotal,gst:b.gst,delivery:b.delivery,total:b.total,sample:true};
+    }
+    var today=new Date(), tom=new Date(Date.now()+86400000);
+    return {
+      seq:1024,
+      stats:{agent:18, human:2, total:20},
+      orders:[
+        mk("CA1023","Sneha Gupta",o3items,"Pickup","New","1:15 PM"),
+        mk("CA1022","Rohit Verma",o2items,"Delivery","Preparing","12:55 PM","Civil Lines, Rampur"),
+        mk("CA1021","Priya Sharma",o1items,"Delivery","Delivered","12:40 PM","Shahabad Gate ke paas, Rampur")
+      ],
+      bookings:[
+        {id:"TB201",name:"Ankit Verma",dateLabel:fmtDate(today),timeLabel:"7:30 PM",guests:4,status:"Confirmed",sample:true},
+        {id:"TB202",name:"Farah Khan",dateLabel:fmtDate(tom),timeLabel:"8:00 PM",guests:2,status:"Confirmed",sample:true}
+      ]
+    };
+  }
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(raw){ var s=JSON.parse(raw); if(s && s.orders && s.bookings && s.stats) return s; }
+    }catch(e){}
+    return sampleState();
+  }
+  var state = loadState();
+  function saveState(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  saveState();
+
+  /* ---------- Helpers ---------- */
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function nowTime(){
+    return new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:true}).toUpperCase();
+  }
+  function fmtDate(d){
+    return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+  }
+  function norm(s){
+    return " " + String(s).toLowerCase()
+      .replace(/[०-९]/g,function(c){ return "०१२३४५६७८९".indexOf(c); })
+      .replace(/[.,!?;:'"()]/g," ")
+      .replace(/\s+/g," ") + " ";
+  }
+  function detectLang(text){
+    if(/[\u0900-\u097F]/.test(text)) return "hi";
+    var t = norm(text);
+    var hing = [" kya "," hai "," karo "," karna "," chahiye "," bhejo "," mera "," meri "," kal "," shaam "," logon "," kitne "," kitna "," aur "," baje "," table book "," order karna "," dikhao "," batao "," kab "," kahan "," nahi "," haan "," theek "];
+    for(var i=0;i<hing.length;i++) if(t.indexOf(hing[i])>-1) return "hing";
+    return "en";
+  }
+  function L(lang,en,hing,hi){ return lang==="hi" ? (hi||hing) : (lang==="hing" ? hing : en); }
+
+  /* ---------- Chat UI ---------- */
+  var chatBody = document.getElementById("chat-body");
+  var chipsEl = document.getElementById("chips");
+  var inputEl = document.getElementById("chat-input");
+
+  function scrollChat(){ chatBody.scrollTop = chatBody.scrollHeight; }
+  function addBubble(who, html, rich){
+    var row=document.createElement("div");
+    row.className="msg-row "+who;
+    var b=document.createElement("div");
+    b.className="bubble"+(rich?" rich":"");
+    b.innerHTML = html + '<span class="meta">'+nowTime()+(who==="user"?'<span class="ticks">✓✓</span>':"")+"</span>";
+    row.appendChild(b);
+    chatBody.appendChild(row);
+    scrollChat();
+    return row;
+  }
+  function botText(text){ addBubble("bot", esc(text).replace(/\*([^*]+)\*/g,"<b>$1</b>")); }
+  function userText(text){ addBubble("user", esc(text)); }
+
+  var DEFAULT_CHIPS = ["Menu dekho","Order karna hai","Table book karo","Timing kya hai","Offer hai kya?","Mera order kahan hai"];
+  function setChips(list){
+    chipsEl.innerHTML="";
+    (list||DEFAULT_CHIPS).forEach(function(label){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="chip"; btn.textContent=label;
+      btn.addEventListener("click",function(){ sendUser(label); });
+      chipsEl.appendChild(btn);
+    });
+  }
+
+  function menuCardHTML(onlyCat){
+    var html="<h3>Cafe Aroma — Menu</h3>";
+    CATS.forEach(function(cat){
+      if(onlyCat && cat!==onlyCat) return;
+      html+='<div class="menu-cat">'+esc(cat)+"</div>";
+      MENU.filter(function(m){return m.cat===cat;}).forEach(function(m){
+        html+='<div class="menu-item"><span class="veg-mark'+(m.veg?"":" nonveg")+'" title="'+(m.veg?"Veg":"Non-veg")+'"></span>'
+          +'<span class="mi-name">'+esc(m.name)+'</span>'
+          +'<span class="mi-price">'+inr(m.price)+'</span>'
+          +'<button type="button" class="add-btn" data-add="'+m.id+'">+ Add</button></div>';
+      });
+    });
+    html+='<div class="sub" style="margin-top:9px">Add dabao ya likho — jaise “2 cold coffee aur 1 veg burger”. ₹499+ ke order par delivery FREE.</div>';
+    return html;
+  }
+  function cartCardHTML(){
+    var b=billFor(flow.cart, flow.mode||"Pickup");
+    var html="<h3>Aapka order</h3>";
+    flow.cart.forEach(function(it){
+      html+='<div class="bill-line"><span>'+it.qty+" × "+esc(it.name)+'</span><span>'+inr(it.price*it.qty)+"</span></div>";
+    });
+    html+='<div class="bill-line"><span>Subtotal</span><span>'+inr(b.subtotal)+"</span></div>";
+    html+='<div class="sub" style="margin-top:6px">GST (5%)'+(flow.mode==="Delivery"?" aur delivery charge":"")+" bill me jud jayega. Aur kuch add karna hai ya order aage badhau?</div>";
+    return html;
+  }
+  function billCardHTML(items, mode, extra){
+    var b=billFor(items,mode);
+    var html="<h3>Bill — "+esc(mode)+"</h3>";
+    items.forEach(function(it){
+      html+='<div class="bill-line"><span>'+it.qty+" × "+esc(it.name)+'</span><span>'+inr(it.price*it.qty)+"</span></div>";
+    });
+    html+='<div class="bill-line"><span>Subtotal</span><span>'+inr(b.subtotal)+"</span></div>";
+    html+='<div class="bill-line"><span>GST (5%)</span><span>'+inr(b.gst)+"</span></div>";
+    if(mode==="Delivery"){
+      html+='<div class="bill-line"><span>Delivery charge</span>'+(b.delivery===0?'<span class="free">FREE</span>':"<span>"+inr(b.delivery)+"</span>")+"</div>";
+    }
+    html+='<div class="bill-line total"><span>Total</span><span>'+inr(b.total)+"</span></div>";
+    if(extra) html+='<div class="sub" style="margin-top:7px">'+extra+"</div>";
+    return html;
+  }
+
+  chatBody.addEventListener("click",function(e){
+    var t=e.target;
+    if(t && t.getAttribute && t.getAttribute("data-add")){
+      var m=itemById(t.getAttribute("data-add"));
+      if(m) sendUser("1 "+m.name+" add karo");
+    }
+  });
+
+  /* ---------- Conversation flow ---------- */
+  var flow = {step:"idle", cart:[], mode:null, name:"", address:"", booking:{}};
+
+  var QTY_WORDS = {ek:1,do:2,teen:3,tin:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,chhah:6,saat:7,aath:8,nau:9,das:10,
+    one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+    "एक":1,"दो":2,"तीन":3,"चार":4,"पाँच":5,"पांच":5,"छह":6,"सात":7,"आठ":8,"नौ":9,"दस":10};
+
+  function parseItems(text){
+    var t = norm(text);
+    var segments = t.split(/\s+(?:aur|and|और)\s+|,/);
+    var found = [];
+    segments.forEach(function(rawSeg){
+      var seg=" "+rawSeg.trim()+" ";
+      var best=null, bestAlias="";
+      MENU.forEach(function(m){
+        m.aliases.forEach(function(a){
+          if(seg.indexOf(" "+a+" ")>-1 || seg.indexOf(" "+a+"x")>-1){
+            if(a.length>bestAlias.length){ best=m; bestAlias=a; }
+          }
+        });
+      });
+      if(!best) return;
+      var qty=1;
+      var before = seg.slice(0, seg.indexOf(bestAlias));
+      var after = seg.slice(seg.indexOf(bestAlias)+bestAlias.length);
+      var mNum = before.match(/(\d+)\s*$/) || before.match(/(\d+)\s+(?:plate|piece|pc|cup|glass)?\s*$/);
+      var mAfter = after.match(/^\s*[x×]\s*(\d+)/) || after.match(/^\s+(\d+)\s*(?:plate|piece|pc)?\b/);
+      if(mNum) qty=parseInt(mNum[1],10);
+      else if(mAfter) qty=parseInt(mAfter[1],10);
+      else{
+        var words=before.trim().split(/\s+/);
+        for(var i=words.length-1;i>=0;i--){ if(QTY_WORDS[words[i]]){ qty=QTY_WORDS[words[i]]; break; } }
+      }
+      if(!(qty>=1)) qty=1; if(qty>50) qty=50;
+      var existing=null;
+      found.forEach(function(f){ if(f.id===best.id) existing=f; });
+      if(existing) existing.qty+=qty;
+      else found.push({id:best.id,name:best.name,price:best.price,qty:qty});
+    });
+    return found;
+  }
+  function addToCart(items){
+    items.forEach(function(it){
+      var ex=null;
+      flow.cart.forEach(function(c){ if(c.id===it.id) ex=c; });
+      if(ex) ex.qty+=it.qty; else flow.cart.push({id:it.id,name:it.name,price:it.price,qty:it.qty});
+    });
+  }
+
+  function parseDate(text){
+    var t=norm(text), now=new Date();
+    function plus(days){ var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+days); return d; }
+    if(/ (aaj|today|आज) /.test(t)) return plus(0);
+    if(/ (parso|parson|day after tomorrow|परसों) /.test(t)) return plus(2);
+    if(/ (kal|tomorrow|कल) /.test(t)) return plus(1);
+    var dm=t.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+    if(dm){
+      var y=dm[3]?parseInt(dm[3],10):now.getFullYear(); if(y<100) y+=2000;
+      var d=new Date(y,parseInt(dm[2],10)-1,parseInt(dm[1],10));
+      if(d < new Date(now.getFullYear(),now.getMonth(),now.getDate())) d.setFullYear(y+1);
+      return d;
+    }
+    var months={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,
+      jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+    var md=t.match(/(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b/);
+    if(md){
+      var d2=new Date(now.getFullYear(),months[md[2]],parseInt(md[1],10));
+      if(d2 < new Date(now.getFullYear(),now.getMonth(),now.getDate())) d2.setFullYear(now.getFullYear()+1);
+      return d2;
+    }
+    var days={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,
+      ravivar:0,somvar:1,mangalvar:2,budhvar:3,guruvar:4,shukravar:5,shanivar:6,
+      "रविवार":0,"सोमवार":1,"मंगलवार":2,"बुधवार":3,"गुरुवार":4,"शुक्रवार":5,"शनिवार":6};
+    for(var k in days){
+      if(t.indexOf(" "+k+" ")>-1){
+        var diff=(days[k]-now.getDay()+7)%7; if(diff===0) diff=7;
+        return plus(diff);
+      }
+    }
+    return null;
+  }
+  function parseTime(text){
+    var t=norm(text);
+    var m=t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे)/) || t.match(/(\d{1,2}):(\d{2})\s*(am|pm)?/);
+    if(!m) return null;
+    var h=parseInt(m[1],10), min=m[2]?parseInt(m[2],10):0, ap=m[3]||"";
+    if(h>23||min>59) return null;
+    if(ap==="pm" && h<12) h+=12;
+    else if(ap==="am" && h===12) h=0;
+    else if(ap!=="am" && ap!=="pm"){
+      if(/ (shaam|sham|evening|raat|night|dopahar|afternoon|शाम|रात|दोपहर) /.test(t) && h<12) h+=12;
+      else if(/ (subah|morning|सुबह) /.test(t)){ if(h===12) h=0; }
+      else if(h>=1 && h<=11) h+=12; /* cafe booking: 7 baje = shaam 7 */
+    }
+    var d=new Date(); d.setHours(h,min,0,0);
+    return d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:true}).toUpperCase();
+  }
+  function parseGuests(text){
+    var t=norm(text);
+    var m=t.match(/(\d+)\s*(logon|logo|log|people|person|persons|guests|guest|jan|aadmi|लोगों|लोग|आदमी)/)
+       || t.match(/table for\s*(\d+)/) || t.match(/(\d+)\s*(?:ke liye|के लिए)/);
+    if(m){ var n=parseInt(m[1],10); if(n>=1&&n<=50) return n; }
+    var words=t.trim().split(/\s+/);
+    for(var i=0;i<words.length-1;i++){
+      if(QTY_WORDS[words[i]] && /^(logon|logo|log|people|person|guests|guest|लोगों|लोग)$/.test(words[i+1])) return QTY_WORDS[words[i]];
+    }
+    return null;
+  }
+  function parseName(text){
+    var s=String(text).trim();
+    var m=s.match(/(?:mera naam|my name is|naam hai|name is|मेरा नाम)\s+(.+?)(?:\s+hai|\s+है)?$/i);
+    if(m) s=m[1].trim();
+    s=s.replace(/[.!]+$/,"").trim();
+    if(s.length>40) s=s.slice(0,40);
+    return s.replace(/\b\w/g,function(c){return c.toUpperCase();});
+  }
+
+  function isYes(t){ return / (haan|han|yes|confirm|ok|okay|theek hai|thik hai|kar do|kardo|pakka|हाँ|हां|ठीक है|कर दो) /.test(t); }
+  function isCancel(t){ return / (cancel|radd|rehne do|chhodo|nahi chahiye|नहीं चाहिए|रद्द|कैंसिल) /.test(t); }
+
+  function resetFlow(){ flow={step:"idle",cart:[],mode:null,name:"",address:"",booking:{}}; }
+
+  function askCartNext(lang){
+    flow.step="cart";
+    addBubble("bot", cartCardHTML(), true);
+    setChips(["Order confirm karo","Menu dekho","Cart clear karo"]);
+  }
+  function startCheckout(lang){
+    if(!flow.cart.length){
+      botText(L(lang,"Your cart is empty. Tell me what you'd like — or see the menu.","Cart khali hai. Batao kya order karna hai — ya menu dekh lo.","कार्ट खाली है। बताइए क्या ऑर्डर करना है — या मेनू देख लीजिए।"));
+      addBubble("bot", menuCardHTML(), true);
+      setChips(DEFAULT_CHIPS);
+      return;
+    }
+    flow.step="checkout_mode";
+    botText(L(lang,"Delivery chahiye ya cafe se pickup karoge?","Delivery chahiye ya cafe se pickup karoge?","डिलीवरी चाहिए या कैफ़े से पिकअप करेंगे?"));
+    setChips(["Delivery","Pickup"]);
+  }
+  function askName(lang){
+    flow.step="checkout_name";
+    botText(L(lang,"Order kis naam par rakhu? Apna naam likh do.","Order kis naam par rakhu? Apna naam likh do.","ऑर्डर किस नाम पर रखूँ? अपना नाम लिख दीजिए।"));
+    setChips([]);
+  }
+  function askAddress(lang){
+    flow.step="checkout_address";
+    botText(L(lang,"Delivery ke liye pura address likh do (mohalla/area + landmark).","Delivery ke liye pura address likh do (mohalla/area + landmark).","डिलीवरी के लिए पूरा पता लिख दीजिए (मोहल्ला/एरिया + लैंडमार्क)।"));
+    setChips([]);
+  }
+  function showCheckoutConfirm(lang){
+    flow.step="checkout_confirm";
+    var extra = "<b>Naam:</b> "+esc(flow.name)+" &nbsp;·&nbsp; <b>"+esc(flow.mode)+"</b>"
+      + (flow.mode==="Delivery" ? "<br><b>Address:</b> "+esc(flow.address) : "<br>Cafe Aroma se pickup — taiyaar hone par message milega.");
+    botText(L(lang,"Ek baar check kar lo — sab theek hai to confirm kar do.","Ek baar check kar lo — sab theek hai to confirm kar do.","एक बार देख लीजिए — सब ठीक है तो कन्फ़र्म कर दीजिए।"));
+    addBubble("bot", billCardHTML(flow.cart, flow.mode, extra), true);
+    setChips(["Haan, confirm karo","Cancel karo"]);
+  }
+  function placeOrder(lang){
+    state.seq += 1;
+    var id = "CA" + state.seq;
+    var b = billFor(flow.cart, flow.mode);
+    var etaMin = flow.mode==="Delivery" ? 40 : 20;
+    var eta = new Date(Date.now()+etaMin*60000)
+      .toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",hour12:true}).toUpperCase();
+    var order = {
+      id:id, customer:flow.name,
+      items:flow.cart.map(function(c){return {name:c.name,qty:c.qty,price:c.price};}),
+      mode:flow.mode, address:flow.address, status:"New", time:nowTime(), sample:false,
+      subtotal:b.subtotal, gst:b.gst, delivery:b.delivery, total:b.total
+    };
+    state.orders.unshift(order);
+    saveState(); renderDashboard();
+    var html = '<div class="confirm-head"><span class="confirm-badge">✓</span><h3>Order confirm ho gaya!</h3></div>'
+      + '<div class="bill-line"><span>Order number</span><b>#'+id+'</b></div>'
+      + '<div class="bill-line"><span>Naam</span><span>'+esc(order.customer)+'</span></div>'
+      + '<div class="bill-line"><span>'+(flow.mode==="Delivery"?"Delivery":"Pickup")+' time (andaaz)</span><b>'+eta+'</b></div>'
+      + '<div class="bill-line total"><span>Total (cash/UPI par)</span><span>'+inr(b.total)+'</span></div>'
+      + '<div class="sub" style="margin-top:7px">Kitchen ko order mil gaya hai. Status jaanna ho to bas likho: “mera order kahan hai”.</div>';
+    addBubble("bot", html, true);
+    botText(L(lang,"Dhanyavaad, "+flow.name+"! Kuch aur chahiye to batao.","Dhanyavaad, "+flow.name+"! Kuch aur chahiye to batao.","धन्यवाद, "+flow.name+"! कुछ और चाहिए तो बताइए।"));
+    resetFlow();
+    setChips(["Mera order kahan hai","Menu dekho","Table book karo"]);
+  }
+
+  function bookingNext(lang){
+    var bk=flow.booking;
+    if(!bk.dateLabel){
+      flow.step="booking_date";
+      botText(L(lang,"Table kis din ke liye book karu? (aaj / kal / date likh do)","Table kis din ke liye book karu? Aaj, kal — ya date likh do.","टेबल किस दिन के लिए बुक करूँ? आज, कल — या तारीख़ लिख दीजिए।"));
+      setChips(["Aaj","Kal","Parso"]);
+    } else if(!bk.timeLabel){
+      flow.step="booking_time";
+      botText(L(lang,bk.dateLabel+" ko kis time par? Jaise “shaam 7 baje”.",bk.dateLabel+" ko kis time par? Jaise “shaam 7 baje”.",bk.dateLabel+" को किस समय? जैसे “शाम 7 बजे”।"));
+      setChips(["Dopahar 1 baje","Shaam 6 baje","Shaam 7 baje","Raat 8 baje"]);
+    } else if(!bk.guests){
+      flow.step="booking_guests";
+      botText(L(lang,"Kitne log aayenge?","Kitne log aayenge?","कितने लोग आएँगे?"));
+      setChips(["2 log","4 log","6 log","8 log"]);
+    } else if(!bk.name){
+      flow.step="booking_name";
+      botText(L(lang,"Booking kis naam par rakhu?","Booking kis naam par rakhu?","बुकिंग किस नाम पर रखूँ?"));
+      setChips([]);
+    } else {
+      flow.step="booking_confirm";
+      botText(L(lang,
+        "Check kar lo: "+bk.dateLabel+", "+bk.timeLabel+", "+bk.guests+" log, naam: "+bk.name+". Confirm karu?",
+        "Check kar lo: *"+bk.dateLabel+"*, *"+bk.timeLabel+"*, *"+bk.guests+" log*, naam: *"+bk.name+"*. Confirm karu?",
+        "देख लीजिए: *"+bk.dateLabel+"*, *"+bk.timeLabel+"*, *"+bk.guests+" लोग*, नाम: *"+bk.name+"*। कन्फ़र्म करूँ?"));
+      setChips(["Haan, confirm karo","Cancel karo"]);
+    }
+  }
+  function placeBooking(lang){
+    var bk=flow.booking;
+    var id="TB"+(203+state.bookings.filter(function(x){return !x.sample;}).length);
+    state.bookings.unshift({id:id,name:bk.name,dateLabel:bk.dateLabel,timeLabel:bk.timeLabel,guests:bk.guests,status:"Confirmed",sample:false});
+    saveState(); renderDashboard();
+    var html='<div class="confirm-head"><span class="confirm-badge">✓</span><h3>Table book ho gayi!</h3></div>'
+      +'<div class="bill-line"><span>Booking ID</span><b>#'+id+'</b></div>'
+      +'<div class="bill-line"><span>Naam</span><span>'+esc(bk.name)+'</span></div>'
+      +'<div class="bill-line"><span>Din aur time</span><span>'+esc(bk.dateLabel)+' · '+esc(bk.timeLabel)+'</span></div>'
+      +'<div class="bill-line"><span>Guests</span><span>'+bk.guests+' log</span></div>'
+      +'<div class="sub" style="margin-top:7px">Booking se 30 minute pehle reminder bhej dunga. Time badalna ho to yahi likh dena.</div>';
+    addBubble("bot", html, true);
+    resetFlow();
+    setChips(DEFAULT_CHIPS);
+  }
+
+  function orderStatusReply(lang, text){
+    var m=String(text).match(/CA\s?(\d{3,})/i);
+    var order=null;
+    if(m){
+      var want="CA"+m[1];
+      state.orders.forEach(function(o){ if(o.id===want) order=o; });
+      if(!order){
+        botText(L(lang,"Order #"+want+" nahi mila. Order number check karke dobara bhejo — jaise #CA1024.",
+          "Order #"+want+" nahi mila. Number check karke dobara bhejo — jaise #CA1024.",
+          "ऑर्डर #"+want+" नहीं मिला। नंबर देखकर दोबारा भेजिए — जैसे #CA1024।"));
+        setChips(DEFAULT_CHIPS); return;
+      }
+    } else {
+      state.orders.forEach(function(o){ if(!order && !o.sample) order=o; });
+      if(!order) order=state.orders[0]||null;
+    }
+    if(!order){
+      botText(L(lang,"Abhi koi order nahi hai. Kuch order karna hai? Menu bhej du?",
+        "Abhi koi order nahi hai. Kuch order karna hai? Menu bhej du?",
+        "अभी कोई ऑर्डर नहीं है। कुछ ऑर्डर करना है? मेनू भेज दूँ?"));
+      setChips(["Menu dekho","Order karna hai"]); return;
+    }
+    var itemsTxt=order.items.map(function(it){return it.qty+" × "+it.name;}).join(", ");
+    botText(L(lang,
+      "Order *#"+order.id+"* ("+itemsTxt+") — status: *"+order.status+"*. "+STATUS_HI[order.status]+". Total "+inr(order.total)+".",
+      "Order *#"+order.id+"* ("+itemsTxt+") — status: *"+order.status+"*. "+STATUS_HI[order.status]+". Total "+inr(order.total)+".",
+      "ऑर्डर *#"+order.id+"* ("+itemsTxt+") — स्थिति: *"+order.status+"*। कुल "+inr(order.total)+"।"));
+    setChips(DEFAULT_CHIPS);
+  }
+
+  /* Returns true if handled as human handover */
+  function processMessage(raw){
+    var lang=detectLang(raw);
+    var t=norm(raw);
+    var handover=false;
+
+    /* --- mid-flow captures --- */
+    if(flow.step==="checkout_name" && !isCancel(t)){
+      flow.name=parseName(raw);
+      if(flow.mode==="Delivery") askAddress(lang); else showCheckoutConfirm(lang);
+      return handover;
+    }
+    if(flow.step==="checkout_address" && !isCancel(t)){
+      flow.address=String(raw).trim();
+      showCheckoutConfirm(lang);
+      return handover;
+    }
+    if(flow.step==="booking_name" && !isCancel(t)){
+      flow.booking.name=parseName(raw);
+      bookingNext(lang);
+      return handover;
+    }
+
+    /* --- cancel / clear --- */
+    if(/ cart clear /.test(t) || (isCancel(t) && flow.step!=="idle")){
+      resetFlow();
+      botText(L(lang,"Theek hai, cancel kar diya. Kuch aur chahiye to batao.","Theek hai, cancel kar diya. Kuch aur chahiye to batao.","ठीक है, रद्द कर दिया। कुछ और चाहिए तो बताइए।"));
+      setChips(DEFAULT_CHIPS);
+      return handover;
+    }
+
+    /* --- confirmations --- */
+    if(flow.step==="checkout_confirm"){
+      if(isYes(t)){ placeOrder(lang); return handover; }
+      botText(L(lang,"Confirm karne ke liye “Haan, confirm karo” likho, ya cancel kar do.","Confirm karne ke liye “Haan, confirm karo” likho, ya cancel kar do.","कन्फ़र्म करने के लिए “हाँ, कन्फ़र्म करो” लिखिए, या रद्द कर दीजिए।"));
+      setChips(["Haan, confirm karo","Cancel karo"]);
+      return handover;
+    }
+    if(flow.step==="booking_confirm"){
+      if(isYes(t)){ placeBooking(lang); return handover; }
+      botText(L(lang,"Confirm karne ke liye “Haan, confirm karo” likho, ya cancel kar do.","Confirm karne ke liye “Haan, confirm karo” likho, ya cancel kar do.","कन्फ़र्म करने के लिए “हाँ, कन्फ़र्म करो” लिखिए, या रद्द कर दीजिए।"));
+      setChips(["Haan, confirm karo","Cancel karo"]);
+      return handover;
+    }
+    if(flow.step==="checkout_mode"){
+      if(/ (delivery|ghar|home|डिलीवरी) /.test(t)){ flow.mode="Delivery"; askName(lang); return handover; }
+      if(/ (pickup|pick up|cafe se|le jaunga|le jaungi|पिकअप) /.test(t)){ flow.mode="Pickup"; askName(lang); return handover; }
+    }
+    if(flow.step==="cart" && / (order confirm|confirm karo|aage badho|checkout|order kar do|pakka karo) /.test(t)){
+      startCheckout(lang); return handover;
+    }
+
+    /* --- booking flow answers --- */
+    if(flow.step==="booking_date" || flow.step==="booking_time" || flow.step==="booking_guests"){
+      var d=parseDate(raw), tm=parseTime(raw), g=parseGuests(raw);
+      if(d) flow.booking.dateLabel=fmtDate(d);
+      if(tm) flow.booking.timeLabel=tm;
+      if(g) flow.booking.guests=g;
+      if(flow.step==="booking_guests" && !g){
+        var onlyNum=t.match(/^\s*(\d{1,2})\s*$/);
+        if(onlyNum) flow.booking.guests=parseInt(onlyNum[1],10);
+      }
+      if(d||tm||g||flow.booking.guests){ bookingNext(lang); return handover; }
+      /* fall through to general intents if nothing parsed */
+    }
+
+    /* --- complaint / human handover --- */
+    if(/ (shikayat|complaint|kharab|refund|manager|human|real person|insaan se|aadmi se baat|owner se baat|gussa|naraz|शिकायत|खराब|मैनेजर|रिफंड) /.test(t)
+       || /khana thanda|bahut late|order late|galat order/.test(t)){
+      handover=true;
+      botText(L(lang,
+        "Maafi chahta hu, aapko takleef hui. Maine aapki baat cafe owner ko bhej di hai — wo khud jald hi isi number se jawab denge. (Demo me ye handover Owner Dashboard me gin liya gaya hai.)",
+        "Maafi chahta hu, aapko takleef hui. Maine aapki baat cafe owner ko bhej di hai — wo khud jald hi isi number se jawab denge. (Demo me ye handover Owner Dashboard me gin liya gaya hai.)",
+        "माफ़ी चाहता हूँ, आपको तकलीफ़ हुई। मैंने आपकी बात कैफ़े मालिक को भेज दी है — वे ख़ुद जल्द ही इसी नंबर से जवाब देंगे।"));
+      setChips(["Menu dekho","Mera order kahan hai"]);
+      return handover;
+    }
+
+    /* --- order status --- */
+    if(/order/.test(t) && / (status|kahan|kab|track|pahuncha|aaya|कहाँ|कब) /.test(t)
+       || /mera order/.test(t) || /ऑर्डर कहाँ/.test(raw)){
+      orderStatusReply(lang, raw);
+      return handover;
+    }
+
+    /* --- table booking start --- */
+    if(/ (table|booking|book|reservation|टेबल|बुक) /.test(t) && !/menu/.test(t)){
+      flow.booking={};
+      var bd=parseDate(raw), bt=parseTime(raw), bg=parseGuests(raw);
+      if(bd) flow.booking.dateLabel=fmtDate(bd);
+      if(bt) flow.booking.timeLabel=bt;
+      if(bg) flow.booking.guests=bg;
+      botText(L(lang,"Bilkul, table book kar deta hu.","Bilkul, table book kar deta hu.","बिल्कुल, टेबल बुक कर देता हूँ।"));
+      bookingNext(lang);
+      return handover;
+    }
+
+    /* --- price query for an item --- */
+    var items=parseItems(raw);
+    if(items.length && / (kitne|kitna|price|rate|cost|कितने|कितना|दाम) /.test(t) && !/ (order|chahiye|add) /.test(t)){
+      var it=items[0];
+      botText(L(lang,it.name+" "+inr(it.price)+" ki hai. Order karu?",
+        it.name+" "+inr(it.price)+" ki hai. Order karu?",
+        it.name+" "+inr(it.price)+" की है। ऑर्डर करूँ?"));
+      setChips(["1 "+it.name+" add karo","Menu dekho"]);
+      return handover;
+    }
+
+    /* --- ordering items --- */
+    if(items.length){
+      addToCart(items);
+      var added=items.map(function(i){return i.qty+" × "+i.name;}).join(", ");
+      botText(L(lang,"Add kar diya: "+added+".","Add kar diya: *"+added+"*.","जोड़ दिया: *"+added+"*।"));
+      askCartNext(lang);
+      return handover;
+    }
+
+    /* --- menu --- */
+    if(/ (menu|मेनू|khana|items|list) /.test(t)){
+      var cat=null;
+      if(/ (coffee|beverage|chai|drink|कॉफ़ी|चाय) /.test(t)) cat="Coffee & Beverages";
+      else if(/ (snack|starter|नाश्ता) /.test(t)) cat="Snacks & Starters";
+      else if(/ (main|khana|dinner|lunch) /.test(t) && /main/.test(t)) cat="Main Course";
+      else if(/ (dessert|sweet|meetha|मिठास|मीठा) /.test(t)) cat="Desserts";
+      botText(L(lang,"Ye raha menu. Add dabao ya item ka naam likh do.","Ye raha menu. Add dabao ya item ka naam likh do.","यह रहा मेनू। Add दबाइए या आइटम का नाम लिख दीजिए।"));
+      addBubble("bot", menuCardHTML(cat), true);
+      setChips(["Order karna hai","Table book karo","Offer hai kya?"]);
+      return handover;
+    }
+
+    /* --- generic order intent --- */
+    if(/ (order|ऑर्डर) /.test(t)){
+      botText(L(lang,"Bilkul! Kya order karna hai? Item aur quantity likh do — jaise “2 cold coffee aur 1 veg burger”. Ya menu se Add dabao.",
+        "Bilkul! Kya order karna hai? Item aur quantity likh do — jaise “2 cold coffee aur 1 veg burger”. Ya menu se Add dabao.",
+        "बिल्कुल! क्या ऑर्डर करना है? आइटम और मात्रा लिख दीजिए — जैसे “2 कोल्ड कॉफ़ी और 1 वेज बर्गर”।"));
+      addBubble("bot", menuCardHTML(), true);
+      setChips(DEFAULT_CHIPS);
+      return handover;
+    }
+
+    /* --- info intents --- */
+    if(/ (timing|time|khulta|khula|band|open|close|समय|खुला|बंद) /.test(t)){
+      botText(L(lang,"Cafe Aroma roz subah 10 baje se raat 11 baje tak khula hai. Kitchen ka last order raat 10:30 baje tak lete hain.",
+        "Cafe Aroma roz *subah 10 baje se raat 11 baje* tak khula hai. Kitchen ka last order raat 10:30 tak lete hain.",
+        "कैफ़े अरोमा रोज़ *सुबह 10 बजे से रात 11 बजे* तक खुला है। किचन का आख़िरी ऑर्डर रात 10:30 तक लेते हैं।"));
+      setChips(DEFAULT_CHIPS); return handover;
+    }
+    if(/ (address|pata|location|kahan hai|kaha hai|पता|कहाँ है|कहां) /.test(t)){
+      botText(L(lang,"Hum Civil Lines, Rampur me hain — bade chauraha ke paas. (Demo address hai.) Aane se pehle table book kar lo, wait nahi karna padega.",
+        "Hum *Civil Lines, Rampur* me hain — bade chauraha ke paas. (Ye demo address hai.) Aane se pehle table book kar lo, wait nahi karna padega.",
+        "हम *सिविल लाइंस, रामपुर* में हैं — बड़े चौराहे के पास। (यह डेमो पता है।) आने से पहले टेबल बुक कर लीजिए।"));
+      setChips(["Table book karo","Menu dekho"]); return handover;
+    }
+    if(/delivery/.test(t) || /डिलीवरी/.test(raw)){
+      botText(L(lang,"Home delivery hai — 5 km ke andar, 35–45 minute me. Delivery charge ₹40 hai, aur ₹499 ya usse zyada ke order par bilkul FREE.",
+        "Home delivery hai — 5 km ke andar, 35–45 minute me. Charge sirf ₹40, aur *₹499+ ke order par FREE*.",
+        "होम डिलीवरी है — 5 किमी के अंदर, 35–45 मिनट में। चार्ज ₹40, और *₹499+ के ऑर्डर पर मुफ़्त*।"));
+      setChips(["Menu dekho","Order karna hai"]); return handover;
+    }
+    if(/ (offer|discount|coupon|ऑफ़र|छूट) /.test(t)){
+      botText(L(lang,"Aaj ka offer: ₹499+ ke order par delivery FREE, aur 2 Cold Coffee ke saath French Fries sirf ₹79 me. Order karna hai?",
+        "Aaj ka offer: *₹499+ par delivery FREE*, aur 2 Cold Coffee ke saath French Fries sirf ₹79 me. Order karna hai?",
+        "आज का ऑफ़र: *₹499+ पर डिलीवरी मुफ़्त*, और 2 कोल्ड कॉफ़ी के साथ फ्रेंच फ्राइज़ सिर्फ़ ₹79 में।"));
+      setChips(["2 cold coffee aur 1 french fries","Menu dekho"]); return handover;
+    }
+    if(/ (payment|upi|cash|card|paytm|phonepe|gpay|पेमेंट) /.test(t)){
+      botText(L(lang,"Payment aasan hai — cash, UPI (PhonePe/GPay/Paytm) ya card, delivery ya pickup ke time par de sakte ho.",
+        "Payment aasan hai — cash, UPI (PhonePe/GPay/Paytm) ya card, delivery/pickup ke time par de sakte ho.",
+        "भुगतान आसान है — कैश, UPI या कार्ड, डिलीवरी/पिकअप के समय दे सकते हैं।"));
+      setChips(DEFAULT_CHIPS); return handover;
+    }
+    if(/ (wifi|wi-fi|parking|पार्किंग) /.test(t)){
+      botText(L(lang,"Haan, cafe me free Wi-Fi hai aur bahar bike/car parking bhi hai. Table book kar du?",
+        "Haan, cafe me free Wi-Fi hai aur bahar parking bhi hai. Table book kar du?",
+        "हाँ, कैफ़े में मुफ़्त Wi-Fi है और बाहर पार्किंग भी है। टेबल बुक कर दूँ?"));
+      setChips(["Table book karo","Menu dekho"]); return handover;
+    }
+
+    /* --- greeting / thanks / bye --- */
+    if(/ (hi|hello|hey|namaste|namaskar|salaam|assalam|नमस्ते|हैलो|सलाम) /.test(t)){
+      botText(L(lang,"Namaste! Cafe Aroma me swagat hai. Menu dekho, order karo ya table book karo — bas likh do.",
+        "Namaste! Cafe Aroma me swagat hai. Menu dekho, order karo ya table book karo — bas likh do.",
+        "नमस्ते! कैफ़े अरोमा में स्वागत है। मेनू देखिए, ऑर्डर कीजिए या टेबल बुक कीजिए — बस लिख दीजिए।"));
+      setChips(DEFAULT_CHIPS); return handover;
+    }
+    if(/ (thank|thanks|shukriya|dhanyavaad|धन्यवाद|शुक्रिया) /.test(t)){
+      botText(L(lang,"Khushi hui madad karke! Kuch aur chahiye to yahi likh do.",
+        "Khushi hui madad karke! Kuch aur chahiye to yahi likh do.",
+        "मदद करके ख़ुशी हुई! कुछ और चाहिए तो यहीं लिख दीजिए।"));
+      setChips(DEFAULT_CHIPS); return handover;
+    }
+    if(/ (bye|alvida|good night|अलविदा) /.test(t)){
+      botText(L(lang,"Alvida! Phir milenge Cafe Aroma par.","Alvida! Phir milenge Cafe Aroma par.","अलविदा! फिर मिलेंगे कैफ़े अरोमा पर।"));
+      setChips(DEFAULT_CHIPS); return handover;
+    }
+
+    /* --- fallback --- */
+    botText(L(lang,"Samajh gaya — lekin is sawal ka pakka jawab mere paas nahi hai. Menu, order, table booking, timing ya delivery ke baare me puchho, turant jawab dunga. Khaas baat ho to “owner se baat karni hai” likh do.",
+      "Ye sawal mere paas pakka wala nahi hai. Menu, order, table booking, timing ya delivery puchho — turant jawab dunga. Khaas baat ho to “owner se baat karni hai” likh do.",
+      "यह सवाल मेरे पास पक्का वाला नहीं है। मेनू, ऑर्डर, टेबल बुकिंग, समय या डिलीवरी पूछिए — तुरंत जवाब दूँगा।"));
+    setChips(DEFAULT_CHIPS);
+    return handover;
+  }
+
+  var busy=false, sendQueue=[];
+  function sendUser(text){
+    text=String(text||"").trim();
+    if(!text) return;
+    if(busy){ sendQueue.push(text); return; }
+    busy=true;
+    userText(text);
+    inputEl.value="";
+    var typing=document.createElement("div");
+    typing.className="msg-row bot";
+    typing.innerHTML='<div class="bubble typing"><span></span><span></span><span></span></div>';
+    chatBody.appendChild(typing);
+    scrollChat();
+    setTimeout(function(){
+      typing.remove();
+      var handover=false;
+      try{ handover=processMessage(text); }catch(e){ botText("Ek chhoti si gadbad ho gayi. Dobara likh kar bhejo."); setChips(DEFAULT_CHIPS); }
+      state.stats.total+=1;
+      if(handover) state.stats.human+=1; else state.stats.agent+=1;
+      saveState(); renderDashboard();
+      busy=false;
+      scrollChat();
+      if(sendQueue.length) sendUser(sendQueue.shift());
+    }, 650);
+  }
+
+  document.getElementById("composer").addEventListener("submit",function(e){
+    e.preventDefault();
+    sendUser(inputEl.value);
+  });
+
+  /* ---------- Examples ---------- */
+  var EXAMPLES=[
+    "2 cold coffee aur 1 veg burger order karna hai",
+    "Kal shaam 7 baje 4 logon ke liye table book karo",
+    "Menu bhejo",
+    "Timing kya hai aur cafe kahan hai?",
+    "मेनू भेजो, ऑर्डर करना है",
+    "Mera order kahan hai?"
+  ];
+  var exEl=document.getElementById("examples");
+  EXAMPLES.forEach(function(ex){
+    var b=document.createElement("button");
+    b.type="button"; b.className="example-btn"; b.textContent="“"+ex+"”";
+    b.addEventListener("click",function(){
+      switchTab("chat");
+      sendUser(ex);
+    });
+    exEl.appendChild(b);
+  });
+
+  /* ---------- Tabs ---------- */
+  var tabBtns=document.querySelectorAll(".tab-btn");
+  function switchTab(name){
+    tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-tab")===name ? "true":"false"); });
+    ["chat","dash","pitch"].forEach(function(n){
+      document.getElementById("panel-"+n).classList.toggle("active", n===name);
+    });
+    if(name==="dash") renderDashboard();
+  }
+  tabBtns.forEach(function(b){
+    b.addEventListener("click",function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  /* ---------- Dashboard ---------- */
+  var statGrid=document.getElementById("stat-grid");
+  var ordersList=document.getElementById("orders-list");
+  var bookingsList=document.getElementById("bookings-list");
+  var summaryEl=document.getElementById("daily-summary");
+  var dashCount=document.getElementById("dash-count");
+
+  function renderDashboard(){
+    var sales=state.orders.reduce(function(s,o){return s+o.total;},0);
+    var newCount=state.orders.filter(function(o){return o.status==="New";}).length;
+    var totalChats=state.stats.total||0;
+    var agentPct=totalChats?Math.round(state.stats.agent/totalChats*100):0;
+    dashCount.textContent=String(newCount);
+
+    var stats=[
+      {label:"Aaj ki sales", value:inr(sales), hint:state.orders.length+" orders se (sample data shamil)"},
+      {label:"Total orders", value:String(state.orders.length), hint:newCount+" naye orders taiyaar karne hain"},
+      {label:"Table bookings", value:String(state.bookings.length), hint:"Aane wali bookings (sample shamil)"},
+      {label:"Agent ne sambhale", value:agentPct+"%", hint:state.stats.agent+" chats agent ne, "+state.stats.human+" owner ko handover"}
+    ];
+    statGrid.innerHTML=stats.map(function(s){
+      return '<div class="stat"><div class="label">'+esc(s.label)+'</div><div class="value">'+esc(s.value)+'</div><div class="hint">'+esc(s.hint)+"</div></div>";
+    }).join("");
+
+    summaryEl.textContent="Aaj "+state.orders.length+" orders aaye, kul sales "+inr(sales)+" hui. "
+      +state.bookings.length+" table bookings confirm hain. Agent ne "+state.stats.agent+" chats khud sambhali aur "
+      +state.stats.human+" baatein aapko handover ki. "+(newCount?newCount+" naya order kitchen ke liye taiyaar karna hai.":"Sab orders sambhal liye gaye hain.");
+
+    if(!state.orders.length){
+      ordersList.innerHTML='<div class="empty">Abhi koi order nahi hai. Customer Chat tab se order karke dekho — yahan turant dikhega.</div>';
+    } else {
+      ordersList.innerHTML=state.orders.map(function(o){
+        var idx=STATUSES.indexOf(o.status);
+        var next=idx<STATUSES.length-1?STATUSES[idx+1]:null;
+        var items=o.items.map(function(it){return it.qty+" × "+it.name;}).join(", ");
+        return '<div class="order-row">'
+          +'<div class="row-top"><span class="row-title">#'+esc(o.id)+" · "+esc(o.customer)+'</span>'
+          +(o.sample?'<span class="sample-tag">SAMPLE</span>':"")
+          +'<span class="status-pill '+o.status.toLowerCase()+'">'+esc(o.status)+"</span></div>"
+          +'<div class="row-detail"><b>'+esc(items)+"</b><br>"
+          +esc(o.mode)+" · "+esc(o.time)+(o.address?" · "+esc(o.address):"")
+          +"<br>Total <b>"+inr(o.total)+"</b> (GST "+inr(o.gst)+(o.delivery?", delivery "+inr(o.delivery):"")+")</div>"
+          +(next?'<div class="row-actions"><button type="button" class="advance-btn" data-advance="'+esc(o.id)+'">Status: '+esc(next)+" karo</button></div>":"")
+          +"</div>";
+      }).join("");
+    }
+
+    if(!state.bookings.length){
+      bookingsList.innerHTML='<div class="empty">Abhi koi booking nahi hai. Chat me “table book karo” likh kar test karo.</div>';
+    } else {
+      bookingsList.innerHTML=state.bookings.map(function(bk){
+        return '<div class="booking-row">'
+          +'<div class="row-top"><span class="row-title">#'+esc(bk.id)+" · "+esc(bk.name)+'</span>'
+          +(bk.sample?'<span class="sample-tag">SAMPLE</span>':"")
+          +'<span class="status-pill">'+esc(bk.status)+"</span></div>"
+          +'<div class="row-detail"><b>'+esc(bk.dateLabel)+" · "+esc(bk.timeLabel)+"</b> · "+bk.guests+" log</div>"
+          +'<div class="row-actions"><button type="button" class="ghost-btn" data-cancel-booking="'+esc(bk.id)+'">Booking cancel karo</button></div>'
+          +"</div>";
+      }).join("");
+    }
+  }
+
+  ordersList.addEventListener("click",function(e){
+    var id=e.target.getAttribute && e.target.getAttribute("data-advance");
+    if(!id) return;
+    state.orders.forEach(function(o){
+      if(o.id===id){
+        var idx=STATUSES.indexOf(o.status);
+        if(idx<STATUSES.length-1) o.status=STATUSES[idx+1];
+      }
+    });
+    saveState(); renderDashboard();
+  });
+  bookingsList.addEventListener("click",function(e){
+    var id=e.target.getAttribute && e.target.getAttribute("data-cancel-booking");
+    if(!id) return;
+    state.bookings=state.bookings.filter(function(bk){return bk.id!==id;});
+    saveState(); renderDashboard();
+  });
+
+  var resetBtn=document.getElementById("reset-btn");
+  var resetArmed=false, resetTimer=null;
+  resetBtn.addEventListener("click",function(){
+    if(!resetArmed){
+      resetArmed=true;
+      resetBtn.textContent="Pakka reset? Sample data wapas aayega — haan, reset karo";
+      resetBtn.classList.add("armed");
+      resetTimer=setTimeout(function(){
+        resetArmed=false; resetBtn.textContent="Demo reset karo"; resetBtn.classList.remove("armed");
+      },4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    state=sampleState();
+    saveState(); renderDashboard(); resetFlow();
+    resetArmed=false; resetBtn.textContent="Demo reset karo"; resetBtn.classList.remove("armed");
+  });
+
+  /* ---------- Copy pitch ---------- */
+  var copyBtn=document.getElementById("copy-pitch");
+  var copyNote=document.getElementById("copy-note");
+  copyBtn.addEventListener("click",function(){
+    var text="Namaste! Main aapke cafe ke liye WhatsApp AI Agent lagata hu.\n\n"
+      +"Customer aapke WhatsApp par message kare — agent Hindi, English ya Hinglish me turant jawab deta hai: menu bhejta hai, order leta hai, GST ke saath bill banata hai aur table book karta hai. Aapko owner dashboard me saare orders, bookings aur roz ki sales ek screen par dikhti hai. Shikayat jaisi khaas baat seedha aapke paas aati hai.\n\n"
+      +"Price: Setup ₹9,999–14,999 (ek baar), phir ₹2,999–4,999 mahina. Official WhatsApp Business API se chalega, number bilkul safe.\n\n"
+      +"Pehle demo dekh lijiye, phir 7 din ka pilot — pasand aaye tabhi aage badhenge.";
+    function done(ok){ copyNote.textContent=ok?"Copy ho gaya — WhatsApp par paste kar do.":"Copy nahi hua, text select karke copy kar lo."; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);},function(){fallback();});
+    } else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      var ok=false;
+      try{ ok=document.execCommand("copy"); }catch(e){}
+      ta.remove(); done(ok);
+    }
+  });
+
+  /* ---------- Start ---------- */
+  var dayPill=document.createElement("div");
+  dayPill.className="day-pill";
+  dayPill.textContent="Aaj · "+fmtDate(new Date());
+  chatBody.appendChild(dayPill);
+  botText("Namaste! *Cafe Aroma* me swagat hai. Main aapka WhatsApp assistant hu — menu, order ya table booking, bas likh do. Hindi, English ya Hinglish, jaise aaram ho.");
+  setChips(DEFAULT_CHIPS);
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
