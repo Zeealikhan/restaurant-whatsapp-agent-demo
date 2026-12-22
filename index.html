@@ -188,6 +188,33 @@
   }
   .send-btn svg{ width:22px; height:22px; }
 
+  /* Payment card + status notifications */
+  .pay-card{ border:1.5px solid var(--wa-green2); border-radius:13px; padding:13px 14px; margin-top:9px; background:var(--panel2); }
+  .pay-amount{ font-size:24px; font-weight:900; line-height:1.15; margin:2px 0 4px; }
+  .pay-upi{ font-size:13.5px; color:var(--muted); overflow-wrap:anywhere; }
+  .pay-upi b{ color:var(--ink); }
+  .pay-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .pay-btn{
+    background:var(--wa-green2); color:#fff; border:none; border-radius:999px;
+    padding:10px 17px; font-weight:800; font-size:14px; min-height:42px;
+  }
+  .cod-btn{
+    background:transparent; color:var(--accent); border:1.5px solid var(--wa-green2);
+    border-radius:999px; padding:10px 15px; font-weight:800; font-size:14px; min-height:42px;
+  }
+  .pay-note{ font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
+  .msg-row.notify .bubble{
+    border:1.5px solid var(--wa-green2);
+    animation:notifyPulse 1.6s ease-in-out 2;
+  }
+  @keyframes notifyPulse{
+    0%,100%{ box-shadow:0 1px 2px rgba(0,0,0,.14); }
+    50%{ box-shadow:0 0 0 5px rgba(37,211,102,.35); }
+  }
+  @media (prefers-reduced-motion: reduce){ .msg-row.notify .bubble{ animation:none; } }
+  .tab-count.unread{ background:#e53935; color:#fff; }
+  .tab-count[hidden]{ display:none; }
+
   /* Dashboard */
   .dash-head{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:14px; }
   .dash-head h2{ margin:0; font-size:22px; }
@@ -225,11 +252,17 @@
   .status-pill{ font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#e3f2e8; color:#0b6e4f; }
   .status-pill.preparing{ background:#fff3cd; color:#7a5b00; }
   .status-pill.ready{ background:#dbeafe; color:#1d4ed8; }
+  .status-pill.out{ background:#ede9fe; color:#6d28d9; }
+  .pay-pill{ font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#e3f2e8; color:#0b6e4f; }
+  .pay-pill.cod{ background:#fff3cd; color:#7a5b00; }
   .status-pill.delivered{ background:#e5e7eb; color:#4b5563; }
   @media (prefers-color-scheme: dark){
     .status-pill{ background:#123528; color:#7ce3ae; }
     .status-pill.preparing{ background:#463a10; color:#f7d774; }
     .status-pill.ready{ background:#17304f; color:#93c5fd; }
+    .status-pill.out{ background:#2e1065; color:#c4b5fd; }
+    .pay-pill{ background:#123528; color:#7ce3ae; }
+    .pay-pill.cod{ background:#463a10; color:#f7d774; }
     .status-pill.delivered{ background:#2a3942; color:#c3ced4; }
   }
   .row-detail{ color:var(--muted); font-size:13.5px; line-height:1.55; margin-top:5px; overflow-wrap:anywhere; }
@@ -293,13 +326,13 @@
   <section class="intro">
     <div>
       <h1>Restaurant / Cafe WhatsApp Agent — Live Demo</h1>
-      <p>Customer bankar chat karo: menu, order, bill, table booking — sab WhatsApp style me. Phir Owner Dashboard me wahi order live dekho. Cafe owner ko dikhane ke liye ready demo.</p>
+      <p>Customer bankar chat karo: menu, order, bill, online UPI payment, table booking — sab WhatsApp style me. Phir Owner Dashboard se status badlo, customer ko chat me auto-message jayega. Cafe owner ko dikhane ke liye ready demo.</p>
     </div>
     <span class="demo-badge">DEMO SIMULATION</span>
   </section>
 
   <nav class="tabs" role="tablist" aria-label="Demo sections">
-    <button class="tab-btn" role="tab" aria-selected="true" data-tab="chat" id="tab-chat">Customer Chat</button>
+    <button class="tab-btn" role="tab" aria-selected="true" data-tab="chat" id="tab-chat">Customer Chat <span class="tab-count unread" id="chat-unread" hidden>0</span></button>
     <button class="tab-btn" role="tab" aria-selected="false" data-tab="dash" id="tab-dash">Owner Dashboard <span class="tab-count" id="dash-count">0</span></button>
     <button class="tab-btn" role="tab" aria-selected="false" data-tab="pitch" id="tab-pitch">Pitch &amp; Price</button>
   </nav>
@@ -312,7 +345,7 @@
         <p>Ye messages customer ki taraf se jayenge. Agent Hindi, English aur Hinglish — teeno samajhta hai.</p>
         <div id="examples"></div>
         <div class="side-note">
-          <b>Demo ka flow:</b> pehle order karo, phir upar <b>Owner Dashboard</b> kholo — order wahan dikhega, status bhi badal sakte ho. Chat me <b>“mera order kahan hai”</b> puchhoge to naya status hi jawab milega.
+          <b>Demo ka flow:</b> order karo → bill ke baad <b>online payment request</b> aayegi (UPI ya Cash on Delivery) → phir <b>Owner Dashboard</b> se status badlo (Preparing → Ready → Out for Delivery → Delivered). Har step par customer ko isi chat me <b>auto-message</b> jayega.
         </div>
       </aside>
 
@@ -354,7 +387,7 @@
     <div class="dash-cols">
       <div class="list-card">
         <h3>Orders</h3>
-        <p class="list-sub">Status badlo — customer chat me puchega to use naya status milega. “Sample” tag wale orders demo ke liye pehle se daale gaye hain.</p>
+        <p class="list-sub">Status badalte hi customer ko WhatsApp chat me auto-message jayega — Ready par “order ready hai, banda leke nikal gaya” wala bhi. “Sample” tag wale orders demo data hain.</p>
         <div id="orders-list"></div>
       </div>
       <div class="list-card">
@@ -369,15 +402,15 @@
   <section class="panel" id="panel-pitch" role="tabpanel">
     <div class="pitch-hero">
       <h2>Cafe owner ke liye seedhi baat</h2>
-      <p>Aapke customers pehle se WhatsApp par hain. Ye agent aapke cafe ke WhatsApp number par 24×7 jawab deta hai — menu bhejta hai, order leta hai, bill banata hai aur table book karta hai. Aapko bas dashboard me order dekh kar khana banana hai. Staff busy ho ya cafe band ho, koi customer bina jawab ke nahi rehta.</p>
+      <p>Aapke customers pehle se WhatsApp par hain. Ye agent aapke cafe ke WhatsApp number par 24×7 jawab deta hai — menu bhejta hai, order leta hai, bill ke saath online UPI payment ki request bhejta hai, table book karta hai — aur order ready / out for delivery hote hi customer ko khud message bhi kar deta hai. Aapko bas dashboard me order dekh kar khana banana hai. Staff busy ho ya cafe band ho, koi customer bina jawab ke nahi rehta.</p>
     </div>
 
     <div class="benefit-grid">
       <div class="benefit"><div class="b-num">1</div><h3>Koi order miss nahi</h3><p>Raat 11 baje bhi customer order kare to agent turant jawab deta hai. Phone busy ya staff busy — order phir bhi pakka.</p></div>
       <div class="benefit"><div class="b-num">2</div><h3>Hindi, English, Hinglish</h3><p>Customer jaise likhe — “2 cold coffee chahiye” ya “table book karni hai” — agent samajh kar usi bhasha me jawab deta hai.</p></div>
-      <div class="benefit"><div class="b-num">3</div><h3>Bill apne aap</h3><p>Items, GST aur delivery charge ke saath pura bill chat me hi ban jata hai. Order number aur time bhi milta hai.</p></div>
+      <div class="benefit"><div class="b-num">3</div><h3>Bill + online payment</h3><p>Items, GST aur delivery charge ke saath bill banta hai, phir agent UPI payment ki request bhejta hai — paisa seedha aapke account me. Cash on Delivery ka option bhi rehta hai.</p></div>
       <div class="benefit"><div class="b-num">4</div><h3>Table booking auto</h3><p>Date, time aur kitne log — sab chat me confirm. Aapko dashboard me booking dikh jati hai, register ki jhanjhat khatam.</p></div>
-      <div class="benefit"><div class="b-num">5</div><h3>Owner dashboard</h3><p>Aaj kitne orders, kitni sales, kitni bookings — ek screen par. Roz ki summary bhi apne aap taiyaar.</p></div>
+      <div class="benefit"><div class="b-num">5</div><h3>Dashboard + auto updates</h3><p>Aaj ke orders, sales (paid kitna, COD kitna) aur bookings ek screen par. Status badlo — “order ready hai, banda nikal gaya” wala message customer ko khud chala jata hai.</p></div>
       <div class="benefit"><div class="b-num">6</div><h3>Mushkil sawal aapke paas</h3><p>Shikayat ya khaas baat ho to agent khud jawab nahi deta — turant aapko handover karta hai, taaki customer naraz na ho.</p></div>
     </div>
 
@@ -450,8 +483,16 @@
 
   /* ---------- Persistent state (localStorage) ---------- */
   var LS_KEY = "cafe-aroma-whatsapp-demo-v1";
-  var STATUSES = ["New","Preparing","Ready","Delivered"];
-  var STATUS_HI = {New:"Naya order mila hai", Preparing:"Kitchen me ban raha hai", Ready:"Taiyaar hai", Delivered:"Deliver ho gaya hai"};
+  var STATUSES = ["New","Preparing","Ready","Out for Delivery","Delivered"];
+  var STATUS_HI = {New:"Naya order mila hai", Preparing:"Kitchen me ban raha hai", Ready:"Taiyaar hai", "Out for Delivery":"Delivery banda leke nikal gaya hai", Delivered:"Deliver ho gaya hai"};
+  function nextStatus(o){
+    var idx=STATUSES.indexOf(o.status);
+    if(idx<0 || idx>=STATUSES.length-1) return null;
+    var nxt=STATUSES[idx+1];
+    if(nxt==="Out for Delivery" && o.mode!=="Delivery") nxt="Delivered";
+    return nxt;
+  }
+  function statusClass(st){ return st==="Out for Delivery" ? "out" : st.toLowerCase(); }
 
   function billFor(items, mode){
     var sub = items.reduce(function(s,it){ return s + it.price*it.qty; },0);
@@ -463,19 +504,20 @@
     var o1items=[{name:"Cold Coffee",qty:2,price:179},{name:"Veg Burger",qty:1,price:129}];
     var o2items=[{name:"Paneer Butter Masala",qty:1,price:279},{name:"Dal Makhani",qty:1,price:249}];
     var o3items=[{name:"Margherita Pizza",qty:1,price:249},{name:"Virgin Mojito",qty:2,price:149}];
-    function mk(id,cust,items,mode,status,time,addr){
+    function mk(id,cust,items,mode,status,time,addr,payment){
       var b=billFor(items,mode);
       return {id:id,customer:cust,items:items,mode:mode,status:status,time:time,address:addr||"",
-        subtotal:b.subtotal,gst:b.gst,delivery:b.delivery,total:b.total,sample:true};
+        subtotal:b.subtotal,gst:b.gst,delivery:b.delivery,total:b.total,sample:true,
+        payment:payment||{method:"COD",status:"COD pending",txn:""}};
     }
     var today=new Date(), tom=new Date(Date.now()+86400000);
     return {
       seq:1024,
       stats:{agent:18, human:2, total:20},
       orders:[
-        mk("CA1023","Sneha Gupta",o3items,"Pickup","New","1:15 PM"),
-        mk("CA1022","Rohit Verma",o2items,"Delivery","Preparing","12:55 PM","Civil Lines, Rampur"),
-        mk("CA1021","Priya Sharma",o1items,"Delivery","Delivered","12:40 PM","Shahabad Gate ke paas, Rampur")
+        mk("CA1023","Sneha Gupta",o3items,"Pickup","New","1:15 PM","",{method:"UPI",status:"Paid (UPI)",txn:"DEMO-TXN-1023"}),
+        mk("CA1022","Rohit Verma",o2items,"Delivery","Preparing","12:55 PM","Civil Lines, Rampur",{method:"COD",status:"COD pending",txn:""}),
+        mk("CA1021","Priya Sharma",o1items,"Delivery","Delivered","12:40 PM","Shahabad Gate ke paas, Rampur",{method:"UPI",status:"Paid (UPI)",txn:"DEMO-TXN-1021"})
       ],
       bookings:[
         {id:"TB201",name:"Ankit Verma",dateLabel:fmtDate(today),timeLabel:"7:30 PM",guests:4,status:"Confirmed",sample:true},
@@ -486,7 +528,10 @@
   function loadState(){
     try{
       var raw = localStorage.getItem(LS_KEY);
-      if(raw){ var s=JSON.parse(raw); if(s && s.orders && s.bookings && s.stats) return s; }
+      if(raw){ var s=JSON.parse(raw); if(s && s.orders && s.bookings && s.stats){
+        s.orders.forEach(function(o){ if(!o.payment) o.payment={method:"COD",status:"COD pending",txn:""}; });
+        return s;
+      } }
     }catch(e){}
     return sampleState();
   }
@@ -541,6 +586,35 @@
     return row;
   }
   function botText(text){ addBubble("bot", esc(text).replace(/\*([^*]+)\*/g,"<b>$1</b>")); }
+  var activeTab="chat", unreadCount=0;
+  function notifyCustomer(html){
+    var row=addBubble("bot", html, true);
+    row.classList.add("notify");
+    if(activeTab!=="chat"){
+      unreadCount+=1;
+      var badge=document.getElementById("chat-unread");
+      badge.textContent=String(unreadCount);
+      badge.hidden=false;
+    }
+  }
+  function statusNotification(o){
+    var itemsTxt=o.items.map(function(it){return it.qty+" × "+it.name;}).join(", ");
+    var msg="";
+    if(o.status==="Preparing"){
+      msg="👨‍🍳 <b>Aapka order #"+esc(o.id)+" ban raha hai.</b><br>"+esc(itemsTxt)+"<br><span class=\"sub\">Taiyaar hote hi yahi message kar dunga.</span>";
+    } else if(o.status==="Ready"){
+      msg = o.mode==="Delivery"
+        ? "✅ <b>Aapka order ready hai!</b> Order #"+esc(o.id)+" taiyaar ho gaya hai aur delivery banda leke nikal gaya hai 🛵<br><span class=\"sub\">Takreeban 20–30 minute me aapke paas pahunch jayega. Phone paas rakhein.</span>"
+        : "✅ <b>Aapka order ready hai!</b> Order #"+esc(o.id)+" taiyaar hai — aap Cafe Aroma ke counter se le sakte hain.<br><span class=\"sub\">Counter par order number #"+esc(o.id)+" bata dijiyega.</span>";
+    } else if(o.status==="Out for Delivery"){
+      msg="🛵 <b>Banda nikal gaya hai!</b> Aapka order #"+esc(o.id)+" raste me hai, takreeban 15–20 minute me pahunch jayega."
+        +(o.payment && o.payment.status==="COD pending" ? "<br><span class=\"sub\">Payment "+inr(o.total)+" delivery par cash/UPI se kar dijiyega.</span>" : "<br><span class=\"sub\">Payment pehle se ho chuka hai, bas order receive kar lijiye.</span>");
+    } else if(o.status==="Delivered"){
+      msg="🙏 <b>Order deliver ho gaya. Dhanyavaad, "+esc(o.customer)+"!</b><br>Khana kaisa laga? Rating de dijiye — aapki raay se hum aur behtar honge.";
+      setChips(["⭐⭐⭐⭐⭐ Bahut badhiya","⭐⭐⭐ Theek tha","Menu dekho"]);
+    }
+    if(msg) notifyCustomer(msg);
+  }
   function userText(text){ addBubble("user", esc(text)); }
 
   var DEFAULT_CHIPS = ["Menu dekho","Order karna hai","Table book karo","Timing kya hai","Offer hai kya?","Mera order kahan hai"];
@@ -597,9 +671,14 @@
 
   chatBody.addEventListener("click",function(e){
     var t=e.target;
-    if(t && t.getAttribute && t.getAttribute("data-add")){
+    if(!t || !t.getAttribute) return;
+    if(t.getAttribute("data-add")){
       var m=itemById(t.getAttribute("data-add"));
       if(m) sendUser("1 "+m.name+" add karo");
+    } else if(t.getAttribute("data-pay")){
+      sendUser("UPI se pay kar diya");
+    } else if(t.getAttribute("data-cod")){
+      sendUser(flow.mode==="Delivery" ? "Cash on Delivery" : "Counter par cash dunga");
     }
   });
 
@@ -751,15 +830,30 @@
     botText(L(lang,"Delivery ke liye pura address likh do (mohalla/area + landmark).","Delivery ke liye pura address likh do (mohalla/area + landmark).","डिलीवरी के लिए पूरा पता लिख दीजिए (मोहल्ला/एरिया + लैंडमार्क)।"));
     setChips([]);
   }
+  function paymentCardHTML(total){
+    var codLabel = flow.mode==="Delivery" ? "Cash on Delivery" : "Counter par cash dunga";
+    return "<h3>💳 Payment request — Cafe Aroma</h3>"
+      + '<div class="pay-card"><div class="sub">Total amount</div>'
+      + '<div class="pay-amount">'+inr(total)+"</div>"
+      + '<div class="pay-upi">UPI ID: <b>cafearoma@upi</b> (PhonePe / GPay / Paytm — koi bhi chalega)</div>'
+      + '<div class="pay-actions"><button type="button" class="pay-btn" data-pay="1">UPI se pay karo · '+inr(total)+'</button>'
+      + '<button type="button" class="cod-btn" data-cod="1">'+codLabel+"</button></div>"
+      + '<div class="pay-note">Demo simulation hai — asli paisa nahi katega. Asli setup me yahi request cafe ke UPI account se judti hai.</div></div>';
+  }
   function showCheckoutConfirm(lang){
-    flow.step="checkout_confirm";
+    flow.step="payment";
+    var b=billFor(flow.cart, flow.mode);
     var extra = "<b>Naam:</b> "+esc(flow.name)+" &nbsp;·&nbsp; <b>"+esc(flow.mode)+"</b>"
       + (flow.mode==="Delivery" ? "<br><b>Address:</b> "+esc(flow.address) : "<br>Cafe Aroma se pickup — taiyaar hone par message milega.");
-    botText(L(lang,"Ek baar check kar lo — sab theek hai to confirm kar do.","Ek baar check kar lo — sab theek hai to confirm kar do.","एक बार देख लीजिए — सब ठीक है तो कन्फ़र्म कर दीजिए।"));
+    botText(L(lang,"Ye raha aapka bill. Order confirm karne ke liye online payment kar do — ya Cash on Delivery chun lo.",
+      "Ye raha aapka bill. Order confirm karne ke liye online payment kar do — ya Cash on Delivery chun lo.",
+      "यह रहा आपका बिल। ऑर्डर कन्फ़र्म करने के लिए ऑनलाइन भुगतान कर दीजिए — या कैश ऑन डिलीवरी चुन लीजिए।"));
     addBubble("bot", billCardHTML(flow.cart, flow.mode, extra), true);
-    setChips(["Haan, confirm karo","Cancel karo"]);
+    addBubble("bot", paymentCardHTML(b.total), true);
+    setChips(["UPI se pay kar diya", flow.mode==="Delivery" ? "Cash on Delivery" : "Counter par cash dunga", "Cancel karo"]);
   }
-  function placeOrder(lang){
+  function placeOrder(lang, payment){
+    payment = payment || {method:"COD",status:"COD pending",txn:""};
     state.seq += 1;
     var id = "CA" + state.seq;
     var b = billFor(flow.cart, flow.mode);
@@ -770,7 +864,7 @@
       id:id, customer:flow.name,
       items:flow.cart.map(function(c){return {name:c.name,qty:c.qty,price:c.price};}),
       mode:flow.mode, address:flow.address, status:"New", time:nowTime(), sample:false,
-      subtotal:b.subtotal, gst:b.gst, delivery:b.delivery, total:b.total
+      subtotal:b.subtotal, gst:b.gst, delivery:b.delivery, total:b.total, payment:payment
     };
     state.orders.unshift(order);
     saveState(); renderDashboard();
@@ -778,8 +872,9 @@
       + '<div class="bill-line"><span>Order number</span><b>#'+id+'</b></div>'
       + '<div class="bill-line"><span>Naam</span><span>'+esc(order.customer)+'</span></div>'
       + '<div class="bill-line"><span>'+(flow.mode==="Delivery"?"Delivery":"Pickup")+' time (andaaz)</span><b>'+eta+'</b></div>'
-      + '<div class="bill-line total"><span>Total (cash/UPI par)</span><span>'+inr(b.total)+'</span></div>'
-      + '<div class="sub" style="margin-top:7px">Kitchen ko order mil gaya hai. Status jaanna ho to bas likho: “mera order kahan hai”.</div>';
+      + '<div class="bill-line total"><span>Total</span><span>'+inr(b.total)+'</span></div>'
+      + '<div class="sub" style="margin-top:6px"><b>Payment:</b> '+esc(payment.status)+(payment.txn?" · "+esc(payment.txn):"")+'</div>'
+      + '<div class="sub" style="margin-top:7px">Kitchen ko order mil gaya hai. Order bante, ready hote aur banda nikalte hi yahi chat me message milega.</div>';
     addBubble("bot", html, true);
     botText(L(lang,"Dhanyavaad, "+flow.name+"! Kuch aur chahiye to batao.","Dhanyavaad, "+flow.name+"! Kuch aur chahiye to batao.","धन्यवाद, "+flow.name+"! कुछ और चाहिए तो बताइए।"));
     resetFlow();
@@ -856,6 +951,7 @@
       "Order *#"+order.id+"* ("+itemsTxt+") — status: *"+order.status+"*. "+STATUS_HI[order.status]+". Total "+inr(order.total)+".",
       "Order *#"+order.id+"* ("+itemsTxt+") — status: *"+order.status+"*. "+STATUS_HI[order.status]+". Total "+inr(order.total)+".",
       "ऑर्डर *#"+order.id+"* ("+itemsTxt+") — स्थिति: *"+order.status+"*। कुल "+inr(order.total)+"।"));
+    if(order.payment) botText("Payment: *"+order.payment.status+"*"+(order.payment.txn?" ("+order.payment.txn+")":""));
     setChips(DEFAULT_CHIPS);
   }
 
@@ -887,6 +983,33 @@
       resetFlow();
       botText(L(lang,"Theek hai, cancel kar diya. Kuch aur chahiye to batao.","Theek hai, cancel kar diya. Kuch aur chahiye to batao.","ठीक है, रद्द कर दिया। कुछ और चाहिए तो बताइए।"));
       setChips(DEFAULT_CHIPS);
+      return handover;
+    }
+
+    /* --- payment step --- */
+    if(flow.step==="payment"){
+      var bill=billFor(flow.cart, flow.mode);
+      if(/ (cash|cod|counter|delivery par|baad me|बाद में|कैश) /.test(t)){
+        botText(L(lang,"Theek hai — payment "+(flow.mode==="Delivery"?"delivery":"pickup")+" par cash/UPI se kar dijiyega ("+inr(bill.total)+").",
+          "Theek hai — payment "+(flow.mode==="Delivery"?"delivery":"counter")+" par cash/UPI se kar dijiyega ("+inr(bill.total)+").",
+          "ठीक है — भुगतान डिलीवरी पर कैश/UPI से कर दीजिएगा ("+inr(bill.total)+")।"));
+        placeOrder(lang, {method:"COD",status:"COD pending",txn:""});
+        return handover;
+      }
+      if(/ (pay|paid|payment|upi|bhej diya|kar diya|ho gaya|भुगतान|पेमेंट) /.test(t)){
+        var txn="DEMO-TXN-"+Math.floor(100000+Math.random()*900000);
+        addBubble("bot", '<div class="confirm-head"><span class="confirm-badge">✓</span><h3>Payment mil gaya ✅</h3></div>'
+          + '<div class="bill-line"><span>Amount</span><b>'+inr(bill.total)+'</b></div>'
+          + '<div class="bill-line"><span>Method</span><span>UPI · cafearoma@upi</span></div>'
+          + '<div class="bill-line"><span>Transaction ID</span><span>'+txn+'</span></div>'
+          + '<div class="sub" style="margin-top:6px">Demo payment hai, asli paisa nahi kata.</div>', true);
+        placeOrder(lang, {method:"UPI",status:"Paid (UPI)",txn:txn});
+        return handover;
+      }
+      botText(L(lang,"Payment ke liye upar wala “UPI se pay karo” button dabao, ya “Cash on Delivery” likh do.",
+        "Payment ke liye upar wala “UPI se pay karo” button dabao, ya “Cash on Delivery” likh do.",
+        "भुगतान के लिए ऊपर वाला “UPI se pay karo” बटन दबाइए, या “Cash on Delivery” लिख दीजिए।"));
+      setChips(["UPI se pay kar diya", flow.mode==="Delivery" ? "Cash on Delivery" : "Counter par cash dunga", "Cancel karo"]);
       return handover;
     }
 
@@ -1025,9 +1148,9 @@
       setChips(["2 cold coffee aur 1 french fries","Menu dekho"]); return handover;
     }
     if(/ (payment|upi|cash|card|paytm|phonepe|gpay|पेमेंट) /.test(t)){
-      botText(L(lang,"Payment aasan hai — cash, UPI (PhonePe/GPay/Paytm) ya card, delivery ya pickup ke time par de sakte ho.",
-        "Payment aasan hai — cash, UPI (PhonePe/GPay/Paytm) ya card, delivery/pickup ke time par de sakte ho.",
-        "भुगतान आसान है — कैश, UPI या कार्ड, डिलीवरी/पिकअप के समय दे सकते हैं।"));
+      botText(L(lang,"Order ke time par main bill ke saath online UPI payment ki request bhejta hu (cafearoma@upi). Online na karna ho to Cash on Delivery bhi hai — delivery par cash/UPI de dijiyega.",
+        "Order ke time par main bill ke saath *online UPI payment request* bhejta hu (cafearoma@upi). Online na karna ho to *Cash on Delivery* bhi hai.",
+        "ऑर्डर के समय मैं बिल के साथ ऑनलाइन UPI भुगतान का अनुरोध भेजता हूँ (cafearoma@upi)। कैश ऑन डिलीवरी भी उपलब्ध है।"));
       setChips(DEFAULT_CHIPS); return handover;
     }
     if(/ (wifi|wi-fi|parking|पार्किंग) /.test(t)){
@@ -1035,6 +1158,14 @@
         "Haan, cafe me free Wi-Fi hai aur bahar parking bhi hai. Table book kar du?",
         "हाँ, कैफ़े में मुफ़्त Wi-Fi है और बाहर पार्किंग भी है। टेबल बुक कर दूँ?"));
       setChips(["Table book karo","Menu dekho"]); return handover;
+    }
+
+    /* --- rating reply --- */
+    if(/⭐|bahut badhiya|theek tha|rating/.test(t) || /⭐/.test(raw)){
+      botText(L(lang,"Shukriya rating ke liye! Phir milenge Cafe Aroma par. 🙏",
+        "Shukriya rating ke liye! Phir milenge Cafe Aroma par. 🙏",
+        "रेटिंग के लिए शुक्रिया! फिर मिलेंगे कैफ़े अरोमा पर। 🙏"));
+      setChips(DEFAULT_CHIPS); return handover;
     }
 
     /* --- greeting / thanks / bye --- */
@@ -1070,7 +1201,6 @@
     if(busy){ sendQueue.push(text); return; }
     busy=true;
     userText(text);
-    inputEl.value="";
     var typing=document.createElement("div");
     typing.className="msg-row bot";
     typing.innerHTML='<div class="bubble typing"><span></span><span></span><span></span></div>';
@@ -1091,7 +1221,9 @@
 
   document.getElementById("composer").addEventListener("submit",function(e){
     e.preventDefault();
-    sendUser(inputEl.value);
+    var text=inputEl.value;
+    inputEl.value="";
+    sendUser(text);
   });
 
   /* ---------- Examples ---------- */
@@ -1117,6 +1249,12 @@
   /* ---------- Tabs ---------- */
   var tabBtns=document.querySelectorAll(".tab-btn");
   function switchTab(name){
+    activeTab=name;
+    if(name==="chat"){
+      unreadCount=0;
+      var badge=document.getElementById("chat-unread");
+      badge.textContent="0"; badge.hidden=true;
+    }
     tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b.getAttribute("data-tab")===name ? "true":"false"); });
     ["chat","dash","pitch"].forEach(function(n){
       document.getElementById("panel-"+n).classList.toggle("active", n===name);
@@ -1136,13 +1274,16 @@
 
   function renderDashboard(){
     var sales=state.orders.reduce(function(s,o){return s+o.total;},0);
+    var paidAmt=state.orders.filter(function(o){return o.payment && o.payment.status==="Paid (UPI)";})
+      .reduce(function(s,o){return s+o.total;},0);
+    var codAmt=sales-paidAmt;
     var newCount=state.orders.filter(function(o){return o.status==="New";}).length;
     var totalChats=state.stats.total||0;
     var agentPct=totalChats?Math.round(state.stats.agent/totalChats*100):0;
     dashCount.textContent=String(newCount);
 
     var stats=[
-      {label:"Aaj ki sales", value:inr(sales), hint:state.orders.length+" orders se (sample data shamil)"},
+      {label:"Aaj ki sales", value:inr(sales), hint:"Paid (UPI) "+inr(paidAmt)+" · COD pending "+inr(codAmt)},
       {label:"Total orders", value:String(state.orders.length), hint:newCount+" naye orders taiyaar karne hain"},
       {label:"Table bookings", value:String(state.bookings.length), hint:"Aane wali bookings (sample shamil)"},
       {label:"Agent ne sambhale", value:agentPct+"%", hint:state.stats.agent+" chats agent ne, "+state.stats.human+" owner ko handover"}
@@ -1151,7 +1292,7 @@
       return '<div class="stat"><div class="label">'+esc(s.label)+'</div><div class="value">'+esc(s.value)+'</div><div class="hint">'+esc(s.hint)+"</div></div>";
     }).join("");
 
-    summaryEl.textContent="Aaj "+state.orders.length+" orders aaye, kul sales "+inr(sales)+" hui. "
+    summaryEl.textContent="Aaj "+state.orders.length+" orders aaye, kul sales "+inr(sales)+" hui — isme "+inr(paidAmt)+" online UPI se mil gaya aur "+inr(codAmt)+" Cash on Delivery par aana hai. "
       +state.bookings.length+" table bookings confirm hain. Agent ne "+state.stats.agent+" chats khud sambhali aur "
       +state.stats.human+" baatein aapko handover ki. "+(newCount?newCount+" naya order kitchen ke liye taiyaar karna hai.":"Sab orders sambhal liye gaye hain.");
 
@@ -1159,17 +1300,22 @@
       ordersList.innerHTML='<div class="empty">Abhi koi order nahi hai. Customer Chat tab se order karke dekho — yahan turant dikhega.</div>';
     } else {
       ordersList.innerHTML=state.orders.map(function(o){
-        var idx=STATUSES.indexOf(o.status);
-        var next=idx<STATUSES.length-1?STATUSES[idx+1]:null;
+        var next=nextStatus(o);
+        var nextLabel = next==="Preparing" ? "Preparing karo 👨‍🍳"
+          : next==="Ready" ? "Order Ready karo ✅"
+          : next==="Out for Delivery" ? "Out for Delivery karo 🛵"
+          : next==="Delivered" ? "Delivered karo" : "";
         var items=o.items.map(function(it){return it.qty+" × "+it.name;}).join(", ");
         return '<div class="order-row">'
           +'<div class="row-top"><span class="row-title">#'+esc(o.id)+" · "+esc(o.customer)+'</span>'
           +(o.sample?'<span class="sample-tag">SAMPLE</span>':"")
-          +'<span class="status-pill '+o.status.toLowerCase()+'">'+esc(o.status)+"</span></div>"
+          +'<span class="status-pill '+statusClass(o.status)+'">'+esc(o.status)+"</span>"
+          +'<span class="pay-pill'+(o.payment && o.payment.status==="Paid (UPI)"?"":" cod")+'">'+esc(o.payment?o.payment.status:"COD pending")+"</span></div>"
           +'<div class="row-detail"><b>'+esc(items)+"</b><br>"
           +esc(o.mode)+" · "+esc(o.time)+(o.address?" · "+esc(o.address):"")
-          +"<br>Total <b>"+inr(o.total)+"</b> (GST "+inr(o.gst)+(o.delivery?", delivery "+inr(o.delivery):"")+")</div>"
-          +(next?'<div class="row-actions"><button type="button" class="advance-btn" data-advance="'+esc(o.id)+'">Status: '+esc(next)+" karo</button></div>":"")
+          +"<br>Total <b>"+inr(o.total)+"</b> (GST "+inr(o.gst)+(o.delivery?", delivery "+inr(o.delivery):"")+")"
+          +(o.payment && o.payment.txn?"<br>UPI txn: "+esc(o.payment.txn):"")+"</div>"
+          +(next?'<div class="row-actions"><button type="button" class="advance-btn" data-advance="'+esc(o.id)+'">'+esc(nextLabel)+"</button></div>":"")
           +"</div>";
       }).join("");
     }
@@ -1192,13 +1338,15 @@
   ordersList.addEventListener("click",function(e){
     var id=e.target.getAttribute && e.target.getAttribute("data-advance");
     if(!id) return;
+    var changed=null;
     state.orders.forEach(function(o){
       if(o.id===id){
-        var idx=STATUSES.indexOf(o.status);
-        if(idx<STATUSES.length-1) o.status=STATUSES[idx+1];
+        var nxt=nextStatus(o);
+        if(nxt){ o.status=nxt; changed=o; }
       }
     });
     saveState(); renderDashboard();
+    if(changed) statusNotification(changed);
   });
   bookingsList.addEventListener("click",function(e){
     var id=e.target.getAttribute && e.target.getAttribute("data-cancel-booking");
@@ -1222,6 +1370,8 @@
     clearTimeout(resetTimer);
     state=sampleState();
     saveState(); renderDashboard(); resetFlow();
+    unreadCount=0;
+    var rb=document.getElementById("chat-unread"); rb.textContent="0"; rb.hidden=true;
     resetArmed=false; resetBtn.textContent="Demo reset karo"; resetBtn.classList.remove("armed");
   });
 
@@ -1230,7 +1380,7 @@
   var copyNote=document.getElementById("copy-note");
   copyBtn.addEventListener("click",function(){
     var text="Namaste! Main aapke cafe ke liye WhatsApp AI Agent lagata hu.\n\n"
-      +"Customer aapke WhatsApp par message kare — agent Hindi, English ya Hinglish me turant jawab deta hai: menu bhejta hai, order leta hai, GST ke saath bill banata hai aur table book karta hai. Aapko owner dashboard me saare orders, bookings aur roz ki sales ek screen par dikhti hai. Shikayat jaisi khaas baat seedha aapke paas aati hai.\n\n"
+      +"Customer aapke WhatsApp par message kare — agent Hindi, English ya Hinglish me turant jawab deta hai: menu bhejta hai, order leta hai, GST ke saath bill bana kar online UPI payment ki request bhejta hai (Cash on Delivery ka option bhi hai) aur table book karta hai. Order ready hote hi customer ko khud message jata hai — 'aapka order ready hai, banda leke nikal gaya'. Aapko owner dashboard me saare orders, paid/COD sales aur bookings ek screen par dikhti hain. Shikayat jaisi khaas baat seedha aapke paas aati hai.\n\n"
       +"Price: Setup ₹9,999–14,999 (ek baar), phir ₹2,999–4,999 mahina. Official WhatsApp Business API se chalega, number bilkul safe.\n\n"
       +"Pehle demo dekh lijiye, phir 7 din ka pilot — pasand aaye tabhi aage badhenge.";
     function done(ok){ copyNote.textContent=ok?"Copy ho gaya — WhatsApp par paste kar do.":"Copy nahi hua, text select karke copy kar lo."; }
